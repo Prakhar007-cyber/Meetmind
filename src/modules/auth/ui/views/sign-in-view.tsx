@@ -3,6 +3,8 @@
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form"
+import Link from "next/link";
+import { authClient } from "@/lib/auth-client";
 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -14,6 +16,8 @@ import {
     FieldError
 } from "@/components/ui/field"
 import { OctagonAlertIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 const formSchema = z.object({
     email: z.string().email(),
@@ -21,6 +25,9 @@ const formSchema = z.object({
 })
 
 export const SignInView = () => {
+    const router = useRouter();
+    const [error, setError] = useState<string | null>(null)
+    const [pending, setPending] = useState(false)
 
     const form = useForm<z.infer<typeof formSchema>>({
         resolver: zodResolver(formSchema),
@@ -30,8 +37,26 @@ export const SignInView = () => {
         },
     })
 
-    const onSubmit = (values: z.infer<typeof formSchema>) => {
-        console.log(values)
+    const onSubmit = (data: z.infer<typeof formSchema>) => {
+        setError(null);
+        setPending(true)
+
+        authClient.signIn.email(
+            {
+                email: data.email,
+                password: data.password
+            },
+            {
+                onSuccess: () => {
+                    setPending(false)
+                    router.push("/")
+                },
+                onError: ({ error }) => {
+                    setError(error.message)
+                }
+            },
+
+        )
     }
 
     return (
@@ -95,14 +120,15 @@ export const SignInView = () => {
                                     )}
                                 />
                             </div>
-                            {true && (
+                            {!!error && (
                                 <Alert className="bg-destructive/10 border-none">
-                                    <OctagonAlertIcon className="h-4 w-4 !text-destructive" />
-                                    <AlertTitle>Error</AlertTitle>
+                                    <OctagonAlertIcon className="h-4 w-4 text-destructive!" />
+                                    <AlertTitle>{error}</AlertTitle>
                                 </Alert>
                             )}
 
                             <Button
+                                disabled={pending}
                                 type="submit"
                                 className="w-full cursor-pointer">
                                 Sign in
@@ -114,17 +140,27 @@ export const SignInView = () => {
                             </div>
 
                             <div className="grid grid-cols-2 gap-4">
-                                <Button className="w-full cursor-pointer"
+                                <Button
+                                    disabled={pending}
+                                    className="w-full cursor-pointer"
                                     variant="outline"
                                     type="button">
                                     Google
                                 </Button>
 
-                                <Button className="w-full cursor-pointer"
+                                <Button
+                                    disabled={pending}
+                                    className="w-full cursor-pointer"
                                     variant="outline"
                                     type="button">
                                     Github
                                 </Button>
+                            </div>
+                            <div className="text-center text-sm">
+                                Don&apos;t have an account?{" "} <Link href="/sign-up"
+                                    className="underline underline-offset-4">
+                                    Sign up
+                                </Link>
                             </div>
                         </div>
                     </form>
@@ -137,6 +173,10 @@ export const SignInView = () => {
                     </div>
                 </CardContent>
             </Card>
+
+            <div className="text-muted-foreground *:[a]:hover:text-primary text-center text-xs text-balance *:[a]:underline *:[a]:underline-offset-4">
+                By clicking continue, you agree to our <a href="#">Terms of Service</a> and <a href="#">Privacy Police</a>
+            </div>
         </div>
     )
 }
