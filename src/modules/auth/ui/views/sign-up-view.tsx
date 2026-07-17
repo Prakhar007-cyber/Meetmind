@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form"
 import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
+import Image from "next/image";
 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -216,7 +217,7 @@ export const SignUpView = () => {
 
 
                     <div className="bg-radial from-slate-500 to-slate-800 relative hidden md:flex flex-col gap-y-4 items-center justify-center">
-                        <img src="/logo.svg" alt="Image" className="h-[92px] w-[92px]" />
+                        <Image src="/logo.svg" alt="Image" width={92} height={92} className="h-23 w-23" />
                         <p className="text-2xl font-semibold text-white">
                             MeetMind</p>
                     </div>
