@@ -6,6 +6,8 @@ import { Controller, useForm } from "react-hook-form"
 import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
 import Image from "next/image";
+import {FaGithub, FaGoogle} from "react-icons/fa"
+
 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -55,7 +57,7 @@ export const SignUpView = () => {
                 name: data.name,
                 email: data.email,
                 password: data.password,
-
+                callbackURL: "/", 
             },
             {
                 onSuccess: () => {
@@ -69,6 +71,27 @@ export const SignUpView = () => {
 
         )
     }
+
+    const onSocial = (provider: "github" | "google") => {
+        setError(null);
+        setPending(true);
+
+        authClient.signIn.social(
+            {
+                provider: provider,
+                callbackURL: "/",
+            },
+            {
+                onSuccess: () => {
+                    setPending(false);
+                },
+                onError: ({ error }) => {
+                    setPending(false);
+                    setError(error.message)
+                },
+            }
+        );
+    };
 
     return (
 
@@ -192,18 +215,20 @@ export const SignUpView = () => {
                             <div className="grid grid-cols-2 gap-4">
                                 <Button
                                     disabled={pending}
+                                    onClick={() => onSocial("google")}
                                     className="w-full cursor-pointer"
                                     variant="outline"
                                     type="button">
-                                    Google
+                                    <FaGoogle/>
                                 </Button>
 
                                 <Button
                                     disabled={pending}
+                                    onClick={() => onSocial("github")}
                                     className="w-full cursor-pointer"
                                     variant="outline"
                                     type="button">
-                                    Github
+                                    <FaGithub/>
                                 </Button>
                             </div>
                             <div className="text-center text-sm">
