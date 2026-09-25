@@ -55,7 +55,8 @@
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
+  /* Primary color for buttons etc.. */
+  --primary: oklch(0.63 0.1699 149.21);
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
@@ -73,14 +74,26 @@
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+
+ /* Sidebar background color */
+--sidebar: oklch(0.25 0.05 250); /* dark navy blue */
+
+/* Sidebar text color */
+--sidebar-foreground: oklch(0.95 0.02 250); /* light bluish-white text */
+
+/* Sidebar primary (buttons, highlights) */
+--sidebar-primary: oklch(0.6 0.15 150); /* green accent like Sign in/Sign up button */
+--sidebar-primary-foreground: oklch(0.98 0.01 150); /* pure white text on green */
+
+/* Sidebar active item background */
+--sidebar-accent: oklch(0.35 0.08 250); /* lighter blue accent for hover/active */
+--sidebar-accent-foreground: oklch(1 0 0); /* pure white */
+
+/* Sidebar border + ring */
+--sidebar-border: oklch(0.85 0.01 250); /* subtle light blue border */
+--sidebar-ring: oklch(0.7 0.05 250); /* medium blue ring */
+
+
 }
 
 .dark {
@@ -121,9 +134,11 @@
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
     @apply bg-background text-foreground;
   }
+
   html {
     @apply font-sans;
   }

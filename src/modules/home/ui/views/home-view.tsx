@@ -24,7 +24,7 @@ export const HomeView = () => {
 
     return (
         <div className="p-4 flex flex-col gap-y-4">
-            <p>Logged in as {session.user.name}</p>
+            <p>Logged in as {session.user.name || session.user.email || "Unknown User"}</p>
             <Button onClick={handleSignOut}>
                 Sign out
             </Button>
