@@ -59,11 +59,13 @@ function CommandDialog({
         )}
         showCloseButton={showCloseButton}
       >
-        {children}
+        {/* ✅ Wrap children in Command */}
+        <Command>{children}</Command>
       </DialogContent>
     </Dialog>
   )
 }
+
 
 function CommandInput({
   className,
