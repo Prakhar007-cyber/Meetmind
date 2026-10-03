@@ -150,3 +150,8 @@
     cursor: pointer;
   }
 }
+@layer base {
+  input::placeholder {
+    color: oklch(0.556 0 0);
+  }
+}
