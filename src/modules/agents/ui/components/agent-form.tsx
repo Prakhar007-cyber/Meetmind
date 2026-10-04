@@ -12,7 +12,6 @@ import { GeneratedAvatar } from "@/components/generated-avata";
 import { Textarea } from "@/components/ui/textarea";
 import {
     Field,
-    FieldDescription,
     FieldError,
     FieldGroup,
     FieldLabel,
@@ -42,7 +41,7 @@ export const AgentForm = ({
 
                 if(initialValues?.id){
                     await queryClient.invalidateQueries(
-                        trpc.agents.getOne.queryOptions({if: initialValues.id})
+                        trpc.agents.getOne.queryOptions({id: initialValues.id})
                     )
                 }
                 onSuccess?.();
