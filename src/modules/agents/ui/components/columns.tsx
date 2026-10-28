@@ -17,7 +17,7 @@ export const columns = columnHelper.columns([
   columnHelper.accessor("name", {
     header: "Agent Name",
     cell: ({ row }) => (
-      <div className="flex flex-col gap-y-1">
+      <div className ="flex flex-col gap-y-1">
         <div className="flex items-center gap-x-2">
           <GeneratedAvatar
             variant="botttsNeutral"
