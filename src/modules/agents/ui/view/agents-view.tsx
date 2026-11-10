@@ -3,7 +3,7 @@
 import { LoadingState } from "@/components/loading-state";
 
 import { columns } from "../components/columns"
-import { DataTable } from "../components/data-table";
+import { DataTable } from "@/components/data-table";
 import { useTRPC } from "@/trpc/client";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { EmptyState } from "@/components/empty-state";
