@@ -10,6 +10,29 @@ import { MeetingStatus } from "../types";
 
 export const meetingsRouter = createTRPCRouter({
 
+    remove: protectedProcedure
+        .input(z.object({ id: z.string()}))
+        .mutation(async ({ ctx, input }) => {
+            const [removedMeeting] = await db
+                .delete(meetings)
+                .where(
+                    and(
+                        eq(meetings.id, input.id),
+                        eq(meetings.userId, ctx.auth.user.id),
+                    )
+                )
+                .returning();
+
+            if (!removedMeeting) {
+                throw new TRPCError({
+                    code: "NOT_FOUND",
+                    message: "Meeting not found",
+                });
+            }
+
+            return removedMeeting;
+        }),
+
     update: protectedProcedure
         .input(meetingsUpdateSchema)
         .mutation(async ({ ctx, input }) => {
@@ -53,8 +76,11 @@ export const meetingsRouter = createTRPCRouter({
         const [existingMeeting] = await db
             .select({
                 ...getTableColumns(meetings),
+                agent: agents,
+                duration: sql<number>`EXTRACT(EPOCH FROM (ended_at - started_at))`.as("duration"),
             })
             .from(meetings)
+            .innerJoin(agents, eq(meetings.agentId, agents.id))
             .where(and(
                 eq(meetings.id, input.id),
                 eq(meetings.userId, ctx.auth.user.id),
@@ -87,7 +113,7 @@ export const meetingsRouter = createTRPCRouter({
                     MeetingStatus.Cancelled,
                 ])
                 .nullish(),
-                               
+
         }))
         .query(async ({ ctx, input }) => {
             const { search, page, pageSize, status, agentId } = input;
@@ -104,9 +130,9 @@ export const meetingsRouter = createTRPCRouter({
                     and(
                         eq(meetings.userId, ctx.auth.user.id),
                         search ? ilike(meetings.name, `%{search}%`) : undefined,
-                        status ? eq(meetings.status, status): undefined,
-                        agentId ? eq(meetings.agentId, agentId): undefined,
-                        
+                        status ? eq(meetings.status, status) : undefined,
+                        agentId ? eq(meetings.agentId, agentId) : undefined,
+
                     )
                 )
                 .orderBy(desc(meetings.createdAt), desc(meetings.id))
@@ -121,8 +147,8 @@ export const meetingsRouter = createTRPCRouter({
                     and(
                         eq(meetings.userId, ctx.auth.user.id),
                         search ? ilike(meetings.name, `%${search}%`) : undefined,
-                        status ? eq(meetings.status, status): undefined,
-                        agentId ? eq(meetings.agentId, agentId): undefined,
+                        status ? eq(meetings.status, status) : undefined,
+                        agentId ? eq(meetings.agentId, agentId) : undefined,
                     )
                 );
 
