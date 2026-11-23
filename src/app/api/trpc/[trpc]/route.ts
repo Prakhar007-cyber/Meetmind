@@ -8,6 +8,10 @@ const handler = (req: Request) =>
     req,
     router: appRouter,
     createContext: createTRPCContext,
+    // Print the real error in the terminal instead of a bare "500".
+    onError: ({ path, error }) => {
+      console.error(`[tRPC] ${path} failed:`, error.cause ?? error);
+    },
   });
  
 export { handler as GET, handler as POST };

@@ -39,6 +39,15 @@ export const DashboardUserButton = () => {
         })
     }
 
+    // `authClient.customer` comes from Better Auth's Polar plugin, which isn't
+    // set up yet. Once it is added to auth-client.ts this opens the billing portal.
+    const onBilling = () => {
+        const client = authClient as typeof authClient & {
+            customer?: { portal: () => Promise<unknown> };
+        };
+        client.customer?.portal();
+    }
+
     if (isPending || !data?.user) {
         return null;
     }
@@ -76,7 +85,7 @@ export const DashboardUserButton = () => {
                     <DrawerFooter>
                         <Button
                             variant="outline"
-                            onClick={() => authClient.customer.portal()}
+                            onClick={onBilling}
                         >
                             <CreditCardIcon className="size-4 text-black" />
                             Billing
@@ -127,7 +136,7 @@ export const DashboardUserButton = () => {
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
-                    onClick={() => authClient.customer.portal()}
+                    onClick={onBilling}
                     className="cursor-pointer flex items-center justify-between"
                 >
                     Billing
