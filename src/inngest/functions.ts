@@ -5,6 +5,9 @@ import { eq, inArray } from "drizzle-orm";
 import { agents, meetings, user } from "@/db/schema";
 import { db } from "@/db";
 import { createAgent, gemini, TextMessage } from "@inngest/agent-kit";
+import { GoogleGenAI, type Content } from "@google/genai";
+import { streamChat } from "@/lib/stream-chat";
+import { generateAvatarUri } from "@/lib/avatar";
 
 const SUMMARIZER_PROMPT = `You are an expert summarizer. You write readable, concise, simple content. You are given a transcript of a meeting and you need to summarize it.
 
@@ -149,3 +152,113 @@ export const meetingsProcessing = inngest.createFunction(
     })
   },
 )
+
+// ---------------------------------------------------------------------------
+// "Ask AI" chat: answers questions about a completed meeting, as the agent.
+// ---------------------------------------------------------------------------
+
+const genai = new GoogleGenAI({
+  apiKey: process.env.GEMINI_API_KEY,
+  httpOptions: { apiVersion: "v1beta" },
+});
+
+const buildChatInstructions = (summary: string, agentInstructions: string) => `
+You are an AI assistant helping the user revisit a recently completed meeting.
+Below is a summary of the meeting, generated from the transcript:
+
+${summary}
+
+The following are your original instructions from the live meeting assistant. Please continue to follow these behavioral guidelines as you assist the user:
+
+${agentInstructions}
+
+The user may ask questions about the meeting, request clarifications, or ask for follow-up actions.
+Always base your responses on the meeting summary above.
+
+You also have access to the recent conversation history between you and the user. Use the context of previous messages to provide relevant, coherent, and helpful responses. If the user's question refers to something discussed earlier, make sure to take that into account and maintain continuity in the conversation.
+
+If the summary does not contain enough information to answer a question, politely let the user know.
+
+Be concise, helpful, and focus on providing accurate information from the meeting and the ongoing conversation.
+`.trim();
+
+export const meetingsChatReply = inngest.createFunction(
+  { id: "meetings/chat-reply", triggers: { event: "meetings/chat-reply" } },
+  async ({ event, step }) => {
+    const context = await step.run("load-meeting", async () => {
+      const [meeting] = await db
+        .select()
+        .from(meetings)
+        .where(eq(meetings.id, event.data.meetingId));
+      if (!meeting) throw new Error("Meeting not found");
+
+      const [agent] = await db.select().from(agents).where(eq(agents.id, meeting.agentId));
+      if (!agent) throw new Error("Agent not found");
+
+      return {
+        meetingId: meeting.id,
+        summary: meeting.summary ?? "",
+        agentId: agent.id,
+        agentName: agent.name,
+        agentInstructions: agent.instructions,
+      };
+    });
+
+    // Last few messages of the chat (the user's new question is the newest one).
+    const history = await step.run("load-history", async () => {
+      const channel = streamChat.chat.channel("messaging", context.meetingId);
+      const state = await channel.getOrCreate({
+        data: { created_by_id: context.agentId },
+        // state: true is required, otherwise no messages are returned
+        state: true,
+        messages: { limit: 10 },
+      });
+
+      const contents: Content[] = state.messages
+        .filter((message) => message.text && message.text.trim() !== "")
+        .map((message) => ({
+          role: message.user?.id === context.agentId ? "model" : "user",
+          parts: [{ text: message.text }],
+        }));
+
+      // Gemini expects the conversation to start with the user.
+      while (contents.length > 0 && contents[0].role === "model") contents.shift();
+      return contents;
+    });
+
+    if (history.length === 0) return;
+
+    const reply = await step.run("generate-reply", async () => {
+      // Try each model in turn; Gemini often answers 503 "high demand".
+      // If all fail, the step throws and Inngest retries it with backoff.
+      let lastError: unknown;
+      for (const model of SUMMARIZER_MODELS) {
+        try {
+          const response = await genai.models.generateContent({
+            model,
+            contents: history,
+            config: {
+              systemInstruction: buildChatInstructions(context.summary, context.agentInstructions),
+            },
+          });
+          if (response.text) return response.text;
+        } catch (err) {
+          lastError = err;
+        }
+      }
+      throw lastError ?? new Error("Gemini returned an empty reply");
+    });
+
+    await step.run("send-reply", async () => {
+      const image = generateAvatarUri({ seed: context.agentName, variant: "botttsNeutral" });
+
+      await streamChat.upsertUsers([
+        { id: context.agentId, name: context.agentName, role: "user", image },
+      ]);
+
+      await streamChat.chat.channel("messaging", context.meetingId).sendMessage({
+        message: { text: reply, user_id: context.agentId },
+      });
+    });
+  },
+);

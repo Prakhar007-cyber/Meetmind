@@ -39,13 +39,9 @@ export const DashboardUserButton = () => {
         })
     }
 
-    // `authClient.customer` comes from Better Auth's Polar plugin, which isn't
-    // set up yet. Once it is added to auth-client.ts this opens the billing portal.
+    // Opens the Polar customer portal (Polar plugin in auth-client.ts).
     const onBilling = () => {
-        const client = authClient as typeof authClient & {
-            customer?: { portal: () => Promise<unknown> };
-        };
-        client.customer?.portal();
+        authClient.customer.portal();
     }
 
     if (isPending || !data?.user) {
