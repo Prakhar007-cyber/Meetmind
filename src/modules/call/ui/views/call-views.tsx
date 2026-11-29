@@ -27,6 +27,17 @@ export const CallView = ({
         )
     }
 
+    if(data.status === "cancelled"){
+        return (
+            <div className="flex h-screen items-center justify-center">
+                <ErrorState
+                    title="Meeting cancelled"
+                    description="This meeting was cancelled, so it can no longer be joined"
+                />
+            </div>
+        )
+    }
+
     return <CallProvider meetingId={meetingId} meetingName={data.name} />
     
 }

@@ -59,6 +59,32 @@ export const meetingsRouter = createTRPCRouter({
             return removedMeeting;
         }),
 
+    cancel: protectedProcedure
+        .input(z.object({ id: z.string() }))
+        .mutation(async ({ ctx, input }) => {
+            // Only a meeting that hasn't started yet can be cancelled.
+            const [cancelledMeeting] = await db
+                .update(meetings)
+                .set({ status: "cancelled" })
+                .where(
+                    and(
+                        eq(meetings.id, input.id),
+                        eq(meetings.userId, ctx.auth.user.id),
+                        eq(meetings.status, "upcoming"),
+                    )
+                )
+                .returning();
+
+            if (!cancelledMeeting) {
+                throw new TRPCError({
+                    code: "BAD_REQUEST",
+                    message: "Only upcoming meetings can be cancelled",
+                });
+            }
+
+            return cancelledMeeting;
+        }),
+
     update: protectedProcedure
         .input(meetingsUpdateSchema)
         .mutation(async ({ ctx, input }) => {
@@ -201,7 +227,7 @@ export const meetingsRouter = createTRPCRouter({
                 .where(
                     and(
                         eq(meetings.userId, ctx.auth.user.id),
-                        search ? ilike(meetings.name, `%{search}%`) : undefined,
+                        search ? ilike(meetings.name, `%${search}%`) : undefined,
                         status ? eq(meetings.status, status) : undefined,
                         agentId ? eq(meetings.agentId, agentId) : undefined,
 
