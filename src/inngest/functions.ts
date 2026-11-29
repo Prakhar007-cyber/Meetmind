@@ -107,6 +107,21 @@ export const meetingsProcessing = inngest.createFunction(
       })
     })
 
+    // Stream produces an empty transcript when nobody spoke (or the call was very
+    // short). Don't ask Gemini to summarize nothing: it replies "you forgot the transcript".
+    if (transcriptWithSpeaker.length === 0) {
+      await step.run("save-empty-summary", async () => {
+        await db
+          .update(meetings)
+          .set({
+            summary: "No conversation was transcribed in this meeting, so there is nothing to summarize.",
+            status: "completed",
+          })
+          .where(eq(meetings.id, event.data.meetingId))
+      })
+      return;
+    }
+
     let output: Awaited<ReturnType<ReturnType<typeof createSummarizer>["run"]>>["output"] | undefined;
     for (let attempt = 0; attempt < SUMMARIZER_MAX_ATTEMPTS; attempt++) {
       try {
