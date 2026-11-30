@@ -27,7 +27,7 @@ const firstSection = [
     {
         icon: HomeIcon,
         label: "Home",
-        href: "/"
+        href: "/dashboard"
     },
     {
         icon: VideoIcon,
@@ -50,7 +50,7 @@ const secondSection = [
 ];
 
 const isActivePath = (pathname: string, href: string) =>
-    href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+    pathname === href || pathname.startsWith(`${href}/`);
 
 const NavItems = ({ items }: { items: typeof firstSection }) => {
     const pathname = usePathname();
@@ -110,7 +110,7 @@ export const DashboardSidebar = () => {
     return (
         <Sidebar>
             <SidebarHeader className="text-sidebar-accent-foreground">
-                <Link href="/" className="flex items-center gap-2.5 px-2 pt-3 pb-1">
+                <Link href="/dashboard" className="flex items-center gap-2.5 px-2 pt-3 pb-1">
                     <Image src="/logo.svg" height={36} width={36} alt="Meetmind" />
                     <p className="text-2xl font-semibold tracking-tight">Meet.Mind</p>
                 </Link>

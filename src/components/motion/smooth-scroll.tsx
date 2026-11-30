@@ -45,6 +45,8 @@ export const SmoothScroll = ({ children }: { children: React.ReactNode }) => {
                 // Dialogs, drawers, dropdowns, command lists and scroll areas keep
                 // their own native scrolling instead of scrolling the page.
                 allowNestedScroll: true,
+                // In-page links (#features...) scroll smoothly, stopping below the sticky header.
+                anchors: { offset: -72 },
                 // respectReducedMotion defaults to true: no smoothing for reduced-motion users.
             }}
         >
