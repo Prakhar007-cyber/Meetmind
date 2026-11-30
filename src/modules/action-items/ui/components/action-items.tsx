@@ -71,6 +71,7 @@ export const ActionItems = ({ meetingId }: Props) => {
             onSettled: async () => {
                 await queryClient.invalidateQueries(queryOptions);
                 await queryClient.invalidateQueries(trpc.actionItems.getOpen.queryFilter());
+                await queryClient.invalidateQueries(trpc.home.getOverview.queryFilter());
             },
         })
     );

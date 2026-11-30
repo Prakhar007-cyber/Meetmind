@@ -21,7 +21,7 @@ import { type DataTableFeatures } from "./data-table-features"
 type Meeting = MeetingGetMany[number]
 
 
-const statusIconMap = {
+export const statusIconMap = {
   upcoming: ClockArrowUpIcon,
   active: LoaderIcon,
   completed: CircleCheckIcon,
@@ -29,7 +29,7 @@ const statusIconMap = {
   cancelled: CircleXIcon,
 }
 
-const statusColorMap = {
+export const statusColorMap = {
   upcoming: "bg-yellow-500/20 text-yellow-800 border-yellow-800/5",
   active: "bg-blue-500/20 text-blue-800 border-blue-800/5",
   completed: "bg-emerald-500/20 text-emerald-800 border-emerald-800/5",

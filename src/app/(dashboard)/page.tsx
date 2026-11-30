@@ -1,18 +1,35 @@
-import { HomeView } from "@/modules/home/ui/views/home-view";
+import { Suspense } from "react";
 import { headers } from "next/headers";
-import {auth} from "@/lib/auth";
 import { redirect } from "next/navigation";
-// import {caller} from "@/trpc/server"
+import { ErrorBoundary } from "react-error-boundary";
+import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
+
+import { auth } from "@/lib/auth";
+import { getQueryClient, trpc } from "@/trpc/server";
+import { HomeView, HomeViewError, HomeViewLoading } from "@/modules/home/ui/views/home-view";
 
 const Page = async () => {
   const session = await auth.api.getSession({
     headers: await headers(),
   });
 
-  if(!session){
-    redirect("/sign-in"); 
+  if (!session) {
+    redirect("/sign-in");
   }
-  return <HomeView/>
+
+  const queryClient = getQueryClient();
+  void queryClient.prefetchQuery(trpc.home.getOverview.queryOptions());
+  void queryClient.prefetchQuery(trpc.actionItems.getOpen.queryOptions({ limit: 5 }));
+
+  return (
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <Suspense fallback={<HomeViewLoading />}>
+        <ErrorBoundary fallback={<HomeViewError />}>
+          <HomeView userName={session.user.name} />
+        </ErrorBoundary>
+      </Suspense>
+    </HydrationBoundary>
+  );
 };
 
 export default Page;
