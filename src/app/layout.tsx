@@ -4,6 +4,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { NuqsAdapter } from "nuqs/adapters/next";
 
 import { TRPCReactProvider } from "@/trpc/client";
+import { SmoothScroll } from "@/components/motion/smooth-scroll";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -23,7 +24,7 @@ export default function RootLayout({
             className={`${inter.className}  antialiased`}
           >
             <Toaster />
-            {children}
+            <SmoothScroll>{children}</SmoothScroll>
           </body>
         </html>
       </TRPCReactProvider>

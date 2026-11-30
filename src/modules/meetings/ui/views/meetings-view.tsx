@@ -2,7 +2,7 @@
 
 import { DataTable } from "@/components/data-table";
 import { ErrorState } from "@/components/error-state";
-import { LoadingState } from "@/components/loading-state";
+import { ListSkeleton } from "@/components/page-skeletons";
 import { useTRPC } from "@/trpc/client"
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { columns } from "../components/columns";
@@ -22,7 +22,7 @@ export const MeetingsView = () => {
     }));
 
     return (
-        <div className="flex-1 pb-4 px-4 md:px-8 flex-col gap-y-4">
+        <div className="page pt-0 gap-y-4">
             <DataTable 
             data={data.items} 
             columns={columns} 
@@ -45,10 +45,7 @@ export const MeetingsView = () => {
 
 export const MeetingsViewLoading = () => {
     return (
-        <LoadingState
-            title="Loading Meetings"
-            description="This may take a few seconds"
-        />
+        <ListSkeleton />
     );
 };
 

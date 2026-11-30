@@ -35,11 +35,11 @@ export const MeetingIdViewHeader = ({
     onExport
 }: Props) => {
     return (
-        <div className="flex items-center justify-between">
-            <Breadcrumb>
+        <div className="flex items-center justify-between gap-x-3">
+            <Breadcrumb className="min-w-0">
                 <BreadcrumbList>
                     <BreadcrumbItem>
-                        <BreadcrumbLink asChild className="font-medium text-xl">
+                        <BreadcrumbLink asChild className="font-medium text-xl text-muted-foreground hover:text-foreground">
                             <Link href="/meetings">
                                 My Meetings
                             </Link>
@@ -50,7 +50,7 @@ export const MeetingIdViewHeader = ({
                         <ChevronRightIcon />
                     </BreadcrumbSeparator>
                     <BreadcrumbItem>
-                        <BreadcrumbLink asChild className="font-medium text-xl text-foreground">
+                        <BreadcrumbLink asChild className="font-semibold text-xl text-foreground truncate max-w-[50vw] sm:max-w-md block">
                             <Link href={`/meetings/${meetingId}`}>
                                 {meetingName}
                             </Link>
@@ -61,23 +61,23 @@ export const MeetingIdViewHeader = ({
             {/* without modal={false}, the dialog that this dropdown opens cause the website to get unclickable */}
             <DropdownMenu modal={false}>
                 <DropdownMenuTrigger asChild>
-                    <Button variant="ghost">
+                    <Button variant="ghost" aria-label="More actions" className="shrink-0">
                         <MoreVerticalIcon />
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                     {onExport && (
                         <DropdownMenuItem onClick={onExport}>
-                            <DownloadIcon className="size-4 text-black cursor-pointer" />
+                            <DownloadIcon className="size-4 text-foreground" />
                             Export (Markdown)
                         </DropdownMenuItem>
                     )}
                     <DropdownMenuItem onClick={onEdit}>
-                        <PencilIcon className="size-4 text-black cursor-pointer" />
+                        <PencilIcon className="size-4 text-foreground" />
                         Edit
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={onRemove}>
-                        <TrashIcon className="size-4 text-black cursor-pointer" />
+                        <TrashIcon className="size-4 text-foreground" />
                         Delete
                     </DropdownMenuItem>
                 </DropdownMenuContent>

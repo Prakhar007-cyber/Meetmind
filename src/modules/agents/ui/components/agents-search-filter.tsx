@@ -8,15 +8,15 @@ export const AgentsSearchFilter = () => {
     const [filters, setFilters] = useAgentsFilters();
 
     return (
-        <div className="relative">
+        <div className="relative w-full sm:w-auto">
             <Input
                 placeholder="Filter by name"
-                className="h-9 bg-white w-50 pl-7"
+                className="h-9 bg-background w-full pl-8 sm:w-60"
                 value={filters.search}
                 onChange={(e) => setFilters({ search: e.target.value })}
             />
 
-            <SearchIcon className="size-4 absolute left-2 top-2.5 -translate-0-y-1/2 text-muted-foreground" />
+            <SearchIcon className="size-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
         </div>
     )
 }

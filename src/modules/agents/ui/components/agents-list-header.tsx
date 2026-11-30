@@ -26,10 +26,13 @@ export const AgentsListHeader = () => {
     return (
         <>
             <NewAgentDialog open={isDialogOpen} onOpenChange={setIsDialogOpen} />
-            <div className="py-4 px-4 md:px-8 flex flex-col gap-y-4">
-                <div className="flex items-center justify-between">
-                    <h5 className="font-medium text-xl"> My Agents</h5>
-                    <Button onClick={() => setIsDialogOpen(true)}>
+            <div className="mx-auto flex w-full max-w-7xl flex-col gap-y-4 px-4 pt-6 pb-4 md:px-8">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-col gap-y-1">
+                        <h1 className="text-2xl font-semibold tracking-tight">My Agents</h1>
+                        <p className="text-sm text-muted-foreground">AI agents that join your meetings and follow your instructions.</p>
+                    </div>
+                    <Button className="transition-transform active:scale-95" onClick={() => setIsDialogOpen(true)}>
                         <PlusIcon />
                         New Agent
                     </Button>

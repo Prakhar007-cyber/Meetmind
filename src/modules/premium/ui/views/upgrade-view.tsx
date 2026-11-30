@@ -5,7 +5,8 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { useTRPC } from "@/trpc/client";
 import { authClient } from "@/lib/auth-client";
 import { ErrorState } from "@/components/error-state";
-import { LoadingState } from "@/components/loading-state";
+import { CardsSkeleton } from "@/components/page-skeletons";
+import { FadeIn, Pressable, Stagger, StaggerItem } from "@/components/motion/motion-primitives";
 
 import { PricingCard } from "../components/pricing-card";
 
@@ -21,16 +22,19 @@ export const UpgradeView = () => {
     );
 
     return (
-        <div className="flex-1 py-4 px-4 md:px-8 flex flex-col gap-y-10">
+        <div className="page gap-y-10">
             <div className="mt-4 flex-1 flex flex-col gap-y-10 items-center">
-                <h5 className="font-medium text-2xl md:text-3xl">
-                    You are on the{" "}
-                    <span className="font-semibold text-primary">
-                        {currentSubscription?.name ?? "Free"}
-                    </span>{" "}
-                    plan
-                </h5>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <FadeIn className="flex flex-col items-center gap-y-2 text-center">
+                    <h1 className="font-semibold tracking-tight text-2xl md:text-3xl">
+                        You are on the{" "}
+                        <span className="text-primary">
+                            {currentSubscription?.name ?? "Free"}
+                        </span>{" "}
+                        plan
+                    </h1>
+                    <p className="text-sm text-muted-foreground">Upgrade for unlimited agents and meetings.</p>
+                </FadeIn>
+                <Stagger className="grid w-full grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" delay={0.1}>
                     {products.map((product) => {
                         const isCurrentProduct = currentSubscription?.id === product.id;
                         const isPremium = !!currentSubscription;
@@ -49,6 +53,8 @@ export const UpgradeView = () => {
                         const price = product.prices[0];
 
                         return (
+                            <StaggerItem key={product.id}>
+                            <Pressable className="h-full">
                             <PricingCard
                                 key={product.id}
                                 buttonText={buttonText}
@@ -75,19 +81,20 @@ export const UpgradeView = () => {
                                     (benefit) => benefit.description
                                 )}
                                 badge={(product.metadata.badge as string | undefined) ?? null}
+                                className="h-full"
                             />
+                            </Pressable>
+                            </StaggerItem>
                         );
                     })}
-                </div>
+                </Stagger>
             </div>
         </div>
     );
 };
 
 export const UpgradeViewLoading = () => {
-    return (
-        <LoadingState title="Loading" description="This may take a few seconds" />
-    );
+    return <CardsSkeleton />;
 };
 
 export const UpgradeViewError = () => {

@@ -25,12 +25,12 @@ export const Transcript = ({ meetingId }: Props) => {
     );
 
     return (
-        <div className="bg-white rounded-lg border px-4 py-5 flex flex-col gap-y-4 w-full">
+        <div className="surface px-4 py-5 flex flex-col gap-y-4 w-full">
             <p className="text-sm font-medium ">Transcript</p>
             <div className="relative">
                 <Input
                     placeholder="Search Transcript"
-                    className="pl-7 h-9 w-60"
+                    className="pl-8 h-9 w-full sm:w-60"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                 />
@@ -41,7 +41,7 @@ export const Transcript = ({ meetingId }: Props) => {
                     {filteredData.map((item) => (
                         <div
                             key={item.start_ts}
-                            className="flex flex-col gap-y-2 hover:bg-muted p-4 rounded-md border"
+                            className="flex flex-col gap-y-2 hover:bg-muted/60 transition-colors p-4 rounded-lg border"
                         >
                             <div className="flex gap-x-2 items-center">
                                 <Avatar className="size-6">

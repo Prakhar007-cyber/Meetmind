@@ -80,7 +80,7 @@ export const ActionItems = ({ meetingId }: Props) => {
     const doneCount = items?.filter((item) => item.completed).length ?? 0;
 
     return (
-        <div className="bg-white rounded-lg border px-4 py-5 flex flex-col gap-y-4 w-full">
+        <div className="surface px-4 py-5 flex flex-col gap-y-4 w-full">
             <div className="flex items-center justify-between gap-x-2">
                 <div className="flex flex-col gap-y-0.5">
                     <p className="text-sm font-medium">Action items</p>
@@ -120,7 +120,7 @@ export const ActionItems = ({ meetingId }: Props) => {
                 <ul className="flex flex-col gap-y-2">
                     {items.map((item) => (
                         <li key={item.id}>
-                            <label className="flex items-start gap-x-3 rounded-md border p-3 cursor-pointer hover:bg-muted">
+                            <label className="flex items-start gap-x-3 rounded-lg border p-3 cursor-pointer transition-colors hover:bg-muted/60">
                                 <Checkbox
                                     className="mt-0.5"
                                     checked={item.completed}

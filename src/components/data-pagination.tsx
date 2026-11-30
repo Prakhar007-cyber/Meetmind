@@ -13,13 +13,13 @@ export const DataPagination = ({
     onPageChange
 }: Props) => {
     return (
-        <div className="flex items-center justify-between">
-            <div className="flex-1 text-sm text-muted-foreground">
+        <div className="flex items-center justify-between gap-x-4">
+            <div className="flex-1 text-sm text-muted-foreground tabular-nums">
                 Page {page} of {totalPages || 1}
             </div>
             <div className="flex items-center justify-end space-x-2 py-4">
                 <Button
-                className="cursor-pointer"
+                className="cursor-pointer transition-transform active:scale-95"
                     disabled={page === 1}
                     variant="outline"
                     size="sm"
@@ -28,7 +28,7 @@ export const DataPagination = ({
                     Previous
                 </Button>
                 <Button
-                className="cursor-pointer"
+                className="cursor-pointer transition-transform active:scale-95"
                     disabled={page === totalPages || totalPages === 0}
                     variant="outline"
                     size="sm"

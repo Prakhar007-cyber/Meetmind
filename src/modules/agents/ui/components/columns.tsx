@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { GeneratedAvatar } from "@/components/generated-avata"
 
 import { AgentsGetMany } from "../../types"
-import { type DataTableFeatures } from "./data-table-features"
+import { type DataTableFeatures } from "@/components/data-table-features"
 
 type Agent = AgentsGetMany[number]
 

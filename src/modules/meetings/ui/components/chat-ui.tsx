@@ -95,11 +95,11 @@ export const ChatUI = ({
     }
 
     return (
-        <div className="bg-white rounded-lg border overflow-hidden">
+        <div className="surface overflow-hidden">
             <Chat client={client}>
                 <Channel channel={channel}>
                     <div className="flex flex-col">
-                        <div className="flex-1 overflow-y-auto max-h-[calc(100vh-23rem)] border-b">
+                        <div data-lenis-prevent className="flex-1 overflow-y-auto max-h-[calc(100svh-23rem)] min-h-64 border-b">
                             <MessageList />
                         </div>
                         <MessageComposer />

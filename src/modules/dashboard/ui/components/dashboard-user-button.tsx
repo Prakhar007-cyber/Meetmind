@@ -51,7 +51,7 @@ export const DashboardUserButton = () => {
     if (isMobile) {
         return (
             <Drawer>
-                <DrawerTrigger className="rounded-lg border border-border/10 p-3 w-full flex items-center justify-between bg-white/5 hover:bg-white/10 overflow-hidden gap-x-2">
+                <DrawerTrigger className="rounded-xl border border-white/10 p-2.5 w-full flex items-center justify-between bg-white/5 hover:bg-white/10 overflow-hidden gap-x-2 transition-colors">
                     {data.user.image ? (
                         <Avatar>
                             <AvatarImage src={data.user.image} />
@@ -60,14 +60,14 @@ export const DashboardUserButton = () => {
                         <GeneratedAvatar
                             seed={data.user.name}
                             variant="initials"
-                            className="size-9 mr-3"
+                            className="size-9 shrink-0"
                         />
                     )}
                     <div className="flex flex-col gap-0.5 text-left overflow-hidden flex-1 min-w-0">
                         <p className="text-sm truncate w-full">
                             {data.user.name}
                         </p>
-                        <p className="text-xs truncate w-full">
+                        <p className="text-xs truncate w-full text-sidebar-foreground/70">
                             {data.user.email}
                         </p>
                     </div>
@@ -83,14 +83,14 @@ export const DashboardUserButton = () => {
                             variant="outline"
                             onClick={onBilling}
                         >
-                            <CreditCardIcon className="size-4 text-black" />
+                            <CreditCardIcon className="size-4" />
                             Billing
                         </Button>
                         <Button
                             variant="outline"
                             onClick={onLogout}
                         >
-                            <LogOutIcon className="size-4 text-black" />
+                            <LogOutIcon className="size-4" />
                             Logout
                         </Button>
                     </DrawerFooter>
@@ -101,7 +101,7 @@ export const DashboardUserButton = () => {
 
     return (
         <DropdownMenu>
-            <DropdownMenuTrigger className="rounded-lg border border-border/10 p-3 w-full flex items-center justify-between bg-white/5 hover:bg-white/10 overflow-hidden gap-x-2">
+            <DropdownMenuTrigger className="rounded-xl border border-white/10 p-2.5 w-full flex items-center justify-between bg-white/5 hover:bg-white/10 overflow-hidden gap-x-2 transition-colors">
                 {data.user.image ? (
                     <Avatar>
                         <AvatarImage src={data.user.image} />
@@ -110,14 +110,14 @@ export const DashboardUserButton = () => {
                     <GeneratedAvatar
                         seed={data.user.name}
                         variant="initials"
-                        className="size-9 mr-3"
+                        className="size-9 shrink-0"
                     />
                 )}
                 <div className="flex flex-col gap-0.5 text-left overflow-hidden flex-1 min-w-0">
                     <p className="text-sm truncate w-full">
                         {data.user.name}
                     </p>
-                    <p className="text-xs truncate w-full">
+                    <p className="text-xs truncate w-full text-sidebar-foreground/70">
                         {data.user.email}
                     </p>
                 </div>

@@ -1,7 +1,7 @@
 "use client"
 
 import { ErrorState } from "@/components/error-state";
-import { LoadingState } from "@/components/loading-state";
+import { DetailSkeleton } from "@/components/page-skeletons";
 import { useTRPC } from "@/trpc/client";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { MeetingIdViewHeader } from "../components/meeting-id-view-header";
@@ -115,7 +115,7 @@ export const MeetingIdView = ({ meetingId }: Props) => {
                 initialValues={data}
 
             />
-            <div className="flex-1 py-4 px-4 md:px-8 flex flex-col gap-y-4">
+            <div className="page gap-y-4">
                 <MeetingIdViewHeader
                     meetingId={meetingId}
                     meetingName={data.name}
@@ -141,10 +141,7 @@ export const MeetingIdView = ({ meetingId }: Props) => {
 
 export const MeetingIdViewLoading = () => {
     return (
-        <LoadingState
-            title="Loading Meeting"
-            description="This may take a few seconds"
-        />
+        <DetailSkeleton />
     );
 };
 

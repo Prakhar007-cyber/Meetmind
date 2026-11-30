@@ -1,7 +1,8 @@
 "use client";
 
 import { ErrorState } from "@/components/error-state";
-import { LoadingState } from "@/components/loading-state";
+import { DetailSkeleton } from "@/components/page-skeletons";
+import { FadeIn } from "@/components/motion/motion-primitives";
 import { useTRPC } from "@/trpc/client";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { AgentIdViewHeader } from "../components/agent-id-view-header";
@@ -61,15 +62,15 @@ export const AgentIdView = ({ agentId }: Props) => {
                 onOpenChange={setUpdateAgentDialogOpen}
                 initialValues={data}
             />
-            <div className="flex-1 py-4 px-4 md:px-8 flex flex-col gap-y-4">
+            <div className="page gap-y-4">
                 <AgentIdViewHeader
                     agentId={agentId}
                     agentName={data.name}
                     onEdit={() => setUpdateAgentDialogOpen(true)}
                     onRemove={handleRemoveAgent}
                 />
-                <div className="bg-white rounded-lg border">
-                    <div className="px-4 py-5 gap-y-5 flex flex-col col-span-5">
+                <FadeIn className="surface">
+                    <div className="px-5 py-6 gap-y-5 flex flex-col">
                         <div className="flex items-center gap-x-3">
                             <GeneratedAvatar
                                 variant="botttsNeutral"
@@ -82,15 +83,15 @@ export const AgentIdView = ({ agentId }: Props) => {
                             variant="outline"
                             className="flex items-center gap-x-2 [&>svg]:size-4"
                         >
-                            <VideoIcon className="text-view-700" />
+                            <VideoIcon className="text-primary" />
                             {data.meetingCount} {data.meetingCount === 1 ? "meeting" : "meetings"}
                         </Badge>
                         <div className="flex flex-col gap-y-4">
                             <p className="text-lg font-medium">Instructions</p>
-                            <p className="text-neutral-800">{data.instructions}</p>
+                            <p className="text-muted-foreground leading-relaxed whitespace-pre-line">{data.instructions}</p>
                         </div>
                     </div>
-                </div>
+                </FadeIn>
             </div>
         </>
     );
@@ -98,10 +99,7 @@ export const AgentIdView = ({ agentId }: Props) => {
 
 export const AgentsIdViewLoading = () => {
     return (
-        <LoadingState
-            title="Loading Agent"
-            description="This may take a few seconds"
-        />
+        <DetailSkeleton />
     );
 };
 

@@ -5,11 +5,12 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { BorderBeam } from "@/components/ui/border-beam";
 
-const pricingCardVariants = cva("rounded-lg p-4 py-6 w-full", {
+const pricingCardVariants = cva("relative overflow-hidden rounded-xl p-5 py-6 w-full shadow-xs transition-shadow hover:shadow-md", {
     variants: {
         variant: {
-            default: "bg-white text-black",
+            default: "bg-card text-card-foreground",
             highlighted: "bg-linear-to-br from-[#093C23] to-[#051B16] text-white",
         },
     },
@@ -79,6 +80,9 @@ export const PricingCard = ({
 }: Props) => {
     return (
         <div className={cn(pricingCardVariants({ variant }), className, "border")}>
+            {variant === "highlighted" && (
+                <BorderBeam size={120} duration={8} colorFrom="var(--primary)" colorTo="#F5B797" />
+            )}
             <div className="flex items-end gap-x-4 justify-between">
                 <div className="flex flex-col gap-y-2">
                     <div className="flex items-center gap-x-2">

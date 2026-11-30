@@ -18,6 +18,7 @@ import {
     FieldError
 } from "@/components/ui/field"
 import { OctagonAlertIcon } from "lucide-react";
+import { BorderBeam } from "@/components/ui/border-beam";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -85,16 +86,17 @@ export const SignInView = () => {
     return (
 
         <div className="flex flex-col gap-6">
-            <Card className="overflow-hidden p-0">
+            <Card className="relative overflow-hidden p-0 shadow-lg">
+                <BorderBeam size={160} duration={10} colorFrom="var(--primary)" colorTo="var(--sidebar)" />
                 <CardContent className="grid p-0 md:grid-cols-2">
 
                     <form
                         onSubmit={form.handleSubmit(onSubmit)}
-                        className="p-6 md:p-8"
+                        className="p-6 sm:p-8"
                     >
                         <div className="flex flex-col gap-6">
                             <div className="flex flex-col items-center text-center">
-                                <h1 className="text-2xl font-bold">
+                                <h1 className="text-2xl font-semibold tracking-tight">
                                     Welcome back
                                 </h1>
                                 <p className="text-muted-foreground text-balance">
@@ -181,16 +183,17 @@ export const SignInView = () => {
                     </form>
 
 
-                    <div className="bg-radial from-slate-500 to-slate-800 relative hidden md:flex flex-col gap-y-4 items-center justify-center">
+                    <div className="bg-radial from-sidebar-accent to-sidebar relative hidden md:flex flex-col gap-y-4 items-center justify-center p-8 text-center">
                         <Image src="/logo.svg" alt="Image" width={96} height={96} className="h-24 w-24" />
                         <p className="text-2xl font-semibold text-white">
                             MeetMind</p>
+                        <p className="text-sm text-sidebar-foreground/70 max-w-56">Your AI meeting assistant</p>
                     </div>
                 </CardContent>
             </Card>
 
             <div className="text-muted-foreground *:[a]:hover:text-primary text-center text-xs text-balance *:[a]:underline *:[a]:underline-offset-4">
-                By clicking continue, you agree to our <a href="#">Terms of Service</a> and <a href="#">Privacy Police</a>
+                By clicking continue, you agree to our <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>
             </div>
         </div>
     )

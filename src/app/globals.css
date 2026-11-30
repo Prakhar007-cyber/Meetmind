@@ -155,3 +155,47 @@
     color: oklch(0.556 0 0);
   }
 }
+/* ------------------------------------------------------------------ */
+/* Redesign: shared surfaces, touch targets and reduced motion          */
+/* ------------------------------------------------------------------ */
+
+/* One card style for every panel in the app. */
+@utility surface {
+  @apply rounded-xl border bg-card text-card-foreground shadow-xs;
+}
+
+/* Interactive surface: lift shadow on hover (transform comes from <Pressable>). */
+@utility surface-interactive {
+  @apply rounded-xl border bg-card text-card-foreground shadow-xs transition-shadow duration-200 hover:shadow-md hover:border-primary/30;
+}
+
+/* Page container used by every dashboard page. */
+@utility page {
+  @apply mx-auto flex w-full max-w-7xl flex-1 flex-col gap-y-6 px-4 py-6 md:px-8;
+}
+
+@layer base {
+  /* Touch devices: tap targets of at least 44px (WCAG 2.5.5). Checkboxes,
+     switches and radios keep their visual size; they already have an
+     enlarged hit area via ::after. */
+  @media (pointer: coarse) {
+    button:not([role="checkbox"]):not([role="switch"]):not([role="radio"]),
+    [data-slot="button"],
+    [data-slot="dropdown-menu-item"],
+    [data-slot="tabs-trigger"],
+    [data-slot="sidebar-menu-button"],
+    input:not([type="checkbox"]):not([type="radio"]) {
+      min-height: 44px;
+    }
+  }
+}
+
+/* Reduced motion: CSS transitions become instant. Motion, Lenis and GSAP
+   handle their own animations (MotionConfig / respectReducedMotion / matchMedia). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}

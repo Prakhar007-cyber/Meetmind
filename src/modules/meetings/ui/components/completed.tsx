@@ -22,6 +22,7 @@ import { Badge } from "@/components/ui/badge"
 import { formatDuration } from "@/lib/utils"
 import { Transcript } from "./transcript"
 import { ChatProvider } from "./chat-provider"
+import { ScrollReveal } from "@/components/motion/scroll-reveal"
 import { ActionItems } from "@/modules/action-items/ui/components/action-items"
 
 interface Props {
@@ -32,8 +33,8 @@ interface Props {
 export const CompletedState = ({ data }: Props) => {
     return (
         <div className="flex flex-col gap-y-4">
-            <Tabs className="flex flex-col gap-y-4">
-                <div className="bg-white rounded-lg border px-3">
+            <Tabs defaultValue="summary" className="flex flex-col gap-y-4">
+                <div className="surface px-3">
                     <ScrollArea>
                         <TabsList className="p-0 bg-background justify-start rounded-none h-13">
                             <TabsTrigger
@@ -90,7 +91,7 @@ export const CompletedState = ({ data }: Props) => {
                     
                 </TabsContent>
                 <TabsContent value="recording">
-                    <div className="bg-white rounded-lg border px-4 py-5">
+                    <div className="surface px-4 py-5">
                         <video
                             src={data.recordingUrl!}
                             className="w-full rounded-lg"
@@ -99,8 +100,8 @@ export const CompletedState = ({ data }: Props) => {
                     </div>
                 </TabsContent>
                 <TabsContent value="summary">
-                    <div className="bg-white rounded-lg border">
-                        <div className="px-4 py-5 gap-y-5 flex flex-col col-span-5">
+                    <ScrollReveal className="surface">
+                        <div className="px-5 py-6 gap-y-5 flex flex-col">
                             <h2 className="text-2xl font-medium capitalize">
                                 {data.name}
                             </h2>
@@ -133,25 +134,26 @@ export const CompletedState = ({ data }: Props) => {
                                 <Markdown
                                     components={{
                                         h1: (props) => (
-                                            <h1 className="text-2xl font-medium mb-6" {...props} />
+                                            <h1 data-reveal className="text-2xl font-semibold mb-6" {...props} />
                                         ),
                                         h2: (props) => (
-                                            <h2 className="text-xl font-medium mb-6" {...props} />
+                                            <h2 data-reveal className="text-xl font-semibold mb-6" {...props} />
                                         ),
                                         h3: (props) => (
-                                            <h3 className="text-lg font-medium mb-6" {...props} />
+                                            <h3 data-reveal className="text-lg font-semibold mb-4 mt-2" {...props} />
                                         ),
                                         h4: (props) => (
-                                            <h4 className="text-base font-medium mb-6" {...props} />
+                                            <h4 data-reveal className="text-base font-semibold mb-3" {...props} />
                                         ),
                                         p: (props) => (
-                                            <p className="mb-6 leading-relaxed" {...props} />
+                                            <p data-reveal className="mb-6 leading-relaxed text-foreground/90" {...props} />
                                         ),
                                         ul: (props) => (
-                                            <ul className="list-disc list-inside mb-6" {...props} />
+                                            <ul data-reveal className="list-disc list-inside mb-6" {...props} />
                                         ),
                                         ol: (props) => (
                                             <ol
+                                                data-reveal
                                                 className="list-decimal list-inside mb-6"
                                                 {...props}
                                             />
@@ -178,7 +180,7 @@ export const CompletedState = ({ data }: Props) => {
                                 </Markdown>
                             </div>
                         </div>
-                    </div>
+                    </ScrollReveal>
                 </TabsContent>
             </Tabs>
         </div>

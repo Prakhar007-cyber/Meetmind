@@ -26,22 +26,25 @@ export const DashboardNavbar = () => {
     return (
         <>
             <DashboardCommand open={commandOpen} setOpen={setCommandOpen} />
-            <nav className="flex px-4 gap-x-2 items-center py-3 border-b bg-background">
-                <Button className="size-9" variant="outline" onClick={toggleSidebar}>
+            <nav className="sticky top-0 z-30 flex items-center gap-x-2 border-b bg-background/80 px-4 py-3 backdrop-blur-md supports-[backdrop-filter]:bg-background/70 md:px-6">
+                <Button
+                    className="size-9 shrink-0 transition-transform active:scale-95"
+                    variant="outline"
+                    aria-label="Toggle sidebar"
+                    onClick={toggleSidebar}
+                >
                     {(state === "collapsed" || isMobile)
                         ? <PanelLeftIcon className="size-4" />
                         : <PanelLeftCloseIcon className="size-4" />}
                 </Button>
                 <Button
-                    className="h-9 w-60 justify-start font-normal text-muted-foreground
-            hover:text-muted-foreground"
+                    className="h-9 w-full max-w-60 justify-start rounded-lg font-normal text-muted-foreground transition-colors hover:text-foreground"
                     variant="outline"
                     size="sm"
                     onClick={() => setCommandOpen((open) => !open)}>
                     <SearchIcon />
                     Search
-                    <kbd className="ml-auto pointer-events-none inline-flex h-5 select-none items-center gap-1
-                rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground">
+                    <kbd className="ml-auto pointer-events-none hidden h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground sm:inline-flex">
                         <span>&#8984;</span>K
                     </kbd>
                 </Button>

@@ -9,7 +9,8 @@ const Layout = ({ children }: Props) => {
     return (
         <SidebarProvider>
             <DashboardSidebar />
-            <main className="flex flex-col h-screen w-screen bg-muted">
+            {/* min-w-0 lets wide content (tables) shrink instead of overflowing the page */}
+            <main className="flex min-h-svh min-w-0 flex-1 flex-col bg-muted/60">
                 <DashboardNavbar />
                 {children}
             </main>

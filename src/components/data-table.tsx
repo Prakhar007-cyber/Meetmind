@@ -3,6 +3,7 @@
 import { useTable, type ColumnDef, type RowData, type ColumnFiltersState, type SortingState, } from "@tanstack/react-table"
 // import { Button } from "@/components/ui/button"
 import * as React from "react"
+import { FadeIn } from "@/components/motion/motion-primitives"
 
 // import { Input } from "@/components/ui/input"
 
@@ -45,8 +46,10 @@ export function DataTable<TData extends RowData>({
     })
 
     return (
-        <div>
-            <div className="overflow-hidden rounded-md border">
+        <FadeIn>
+            {/* overflow-x-auto: wide rows scroll inside the card instead of breaking the page on mobile */}
+            <div className="surface overflow-hidden">
+            <div className="overflow-x-auto">
                 <Table>
                     <TableBody>
                         {table.getRowModel().rows?.length ? (
@@ -55,10 +58,10 @@ export function DataTable<TData extends RowData>({
                                     onClick={() => onRowClick?.(row.original)}
                                     key={row.id}
                                     data-state={row.getIsSelected() && "selected"}
-                                    className="cursor-pointer"
+                                    className="cursor-pointer transition-colors hover:bg-muted/60"
                                 >
                                     {row.getVisibleCells().map((cell) => (
-                                        <TableCell key={cell.id} className="text-sm p-4">
+                                        <TableCell key={cell.id} className="text-sm px-4 py-3.5">
                                             <table.FlexRender cell={cell} />
                                         </TableCell>
                                     ))}
@@ -74,7 +77,8 @@ export function DataTable<TData extends RowData>({
                     </TableBody>
                 </Table>
             </div>
-        </div>
+            </div>
+        </FadeIn>
 
 
     )

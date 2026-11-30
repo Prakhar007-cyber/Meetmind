@@ -32,11 +32,11 @@ export const AgentIdViewHeader = ({
     onRemove
 }: Props) => {
     return (
-        <div className="flex items-center justify-between">
-            <Breadcrumb>
+        <div className="flex items-center justify-between gap-x-3">
+            <Breadcrumb className="min-w-0">
                 <BreadcrumbList>
                     <BreadcrumbItem>
-                        <BreadcrumbLink asChild className="font-medium text-xl">
+                        <BreadcrumbLink asChild className="font-medium text-xl text-muted-foreground hover:text-foreground">
                             <Link href="/agents">
                                 My Agents
                             </Link>
@@ -47,7 +47,7 @@ export const AgentIdViewHeader = ({
                         <ChevronRightIcon />
                     </BreadcrumbSeparator>
                     <BreadcrumbItem>
-                        <BreadcrumbLink asChild className="font-medium text-xl text-foreground">
+                        <BreadcrumbLink asChild className="font-semibold text-xl text-foreground truncate max-w-[50vw] sm:max-w-md block">
                             <Link href={`/agents/${agentId}`}>
                                 {agentName}
                             </Link>
@@ -58,17 +58,17 @@ export const AgentIdViewHeader = ({
             {/* without modal={false}, the dialog that this dropdown opens cause the website to get unclickable */}
             <DropdownMenu modal={false}>
                 <DropdownMenuTrigger asChild>
-                    <Button variant="ghost">
+                    <Button variant="ghost" aria-label="More actions" className="shrink-0">
                         <MoreVerticalIcon />
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                     <DropdownMenuItem onClick={onEdit}>
-                        <PencilIcon className="size-4 text-black cursor-pointer" />
+                        <PencilIcon className="size-4 text-foreground" />
                         Edit
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={onRemove}>
-                        <TrashIcon className="size-4 text-black cursor-pointer" />
+                        <TrashIcon className="size-4 text-foreground" />
                         Delete
                     </DropdownMenuItem>
                 </DropdownMenuContent>

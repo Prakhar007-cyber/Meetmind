@@ -5,6 +5,7 @@ import { useState } from "react";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import {
+    ArrowRightIcon,
     BotIcon,
     CalendarClockIcon,
     ClockFadingIcon,
@@ -20,9 +21,12 @@ import { cn, formatDuration } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { NumberTicker } from "@/components/ui/number-ticker";
 import { ErrorState } from "@/components/error-state";
-import { LoadingState } from "@/components/loading-state";
+import { HomeSkeleton } from "@/components/page-skeletons";
 import { GeneratedAvatar } from "@/components/generated-avata";
+import { ScrollReveal } from "@/components/motion/scroll-reveal";
+import { FadeIn, Pressable, Stagger, StaggerItem } from "@/components/motion/motion-primitives";
 import { NewAgentDialog } from "@/modules/agents/ui/components/new-agent-dialog";
 import { NewMeetingDialog } from "@/modules/meetings/ui/components/new-meeting-dialog";
 import { statusColorMap, statusIconMap } from "@/modules/meetings/ui/components/columns";
@@ -68,28 +72,34 @@ export const HomeView = ({ userName }: Props) => {
     const stats = [
         {
             label: "Meetings",
-            value: String(data.meetingCount),
+            value: data.meetingCount,
+            suffix: "",
             hint: `${data.completedCount} completed · ${data.upcomingCount} upcoming`,
             icon: VideoIcon,
             href: "/meetings",
         },
         {
             label: "Agents",
-            value: String(data.agentCount),
+            value: data.agentCount,
+            suffix: "",
             hint: "AI agents you created",
             icon: BotIcon,
             href: "/agents",
         },
         {
             label: "Time in meetings",
-            value: data.totalMeetingSeconds > 0 ? formatDuration(data.totalMeetingSeconds) : "0 minutes",
-            hint: "Across all finished meetings",
+            value: Math.round(data.totalMeetingSeconds / 60),
+            suffix: " min",
+            hint: data.totalMeetingSeconds > 0
+                ? `${formatDuration(data.totalMeetingSeconds)} across finished meetings`
+                : "Across all finished meetings",
             icon: ClockFadingIcon,
             href: "/meetings?status=completed",
         },
         {
             label: "Open action items",
-            value: String(data.openActionItems),
+            value: data.openActionItems,
+            suffix: "",
             hint: `${data.totalActionItems - data.openActionItems} of ${data.totalActionItems} done`,
             icon: ListChecksIcon,
             href: "/meetings?status=completed",
@@ -101,10 +111,10 @@ export const HomeView = ({ userName }: Props) => {
             <NewMeetingDialog open={newMeetingOpen} onOpenChange={setNewMeetingOpen} />
             <NewAgentDialog open={newAgentOpen} onOpenChange={setNewAgentOpen} />
 
-            <div className="flex-1 py-4 px-4 md:px-8 flex flex-col gap-y-6 overflow-y-auto">
-                <div className="flex flex-col gap-y-4 md:flex-row md:items-end md:justify-between">
+            <div className="page">
+                <FadeIn className="flex flex-col gap-y-4 md:flex-row md:items-end md:justify-between">
                     <div className="flex flex-col gap-y-1">
-                        <h1 className="text-2xl font-semibold">
+                        <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
                             {greeting()}, {userName.split(" ")[0]}
                         </h1>
                         <p className="text-sm text-muted-foreground">
@@ -114,29 +124,32 @@ export const HomeView = ({ userName }: Props) => {
                         </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                        <Button onClick={() => setNewMeetingOpen(true)}>
+                        <Button className="transition-transform active:scale-95" onClick={() => setNewMeetingOpen(true)}>
                             <PlusIcon />
                             New Meeting
                         </Button>
-                        <Button variant="outline" onClick={() => setNewAgentOpen(true)}>
+                        <Button variant="outline" className="transition-transform active:scale-95" onClick={() => setNewAgentOpen(true)}>
                             <BotIcon />
                             New Agent
                         </Button>
                     </div>
-                </div>
+                </FadeIn>
 
                 {isNewUser ? (
-                    <div className="bg-white rounded-lg border p-6 flex flex-col gap-y-4">
-                        <p className="text-lg font-medium">Get started in 3 steps</p>
-                        <ol className="flex flex-col gap-y-3">
+                    <FadeIn delay={0.1} className="surface p-6 flex flex-col gap-y-4">
+                        <div className="flex flex-col gap-y-1">
+                            <p className="text-lg font-semibold">Get started in 3 steps</p>
+                            <p className="text-sm text-muted-foreground">Your stats, recent meetings and action items will appear here.</p>
+                        </div>
+                        <Stagger className="flex flex-col gap-y-3" delay={0.15}>
                             {[
                                 { title: "Create an agent", text: "Give it a name and instructions, like a tutor or an interviewer.", action: () => setNewAgentOpen(true), cta: "New Agent" },
                                 { title: "Schedule a meeting", text: "Pick the agent that should join the call.", action: () => setNewMeetingOpen(true), cta: "New Meeting" },
                                 { title: "Start the call", text: "Talk with your agent. Summary, transcript and action items appear afterwards.", href: "/meetings", cta: "My Meetings" },
                             ].map((step, index) => (
-                                <li key={step.title} className="flex flex-col gap-3 rounded-md border p-4 sm:flex-row sm:items-center sm:justify-between">
+                                <StaggerItem key={step.title} className="flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between">
                                     <div className="flex items-start gap-x-3">
-                                        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground text-sm font-medium">
+                                        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground text-sm font-semibold">
                                             {index + 1}
                                         </span>
                                         <div className="flex flex-col">
@@ -153,35 +166,48 @@ export const HomeView = ({ userName }: Props) => {
                                             {step.cta}
                                         </Button>
                                     )}
-                                </li>
+                                </StaggerItem>
                             ))}
-                        </ol>
-                    </div>
+                        </Stagger>
+                    </FadeIn>
                 ) : (
                     <>
-                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                        <Stagger className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" delay={0.05}>
                             {stats.map((stat) => (
-                                <Link
-                                    key={stat.label}
-                                    href={stat.href}
-                                    className="bg-white rounded-lg border p-4 flex flex-col gap-y-2 hover:bg-muted transition-colors"
-                                >
-                                    <div className="flex items-center justify-between text-muted-foreground">
-                                        <span className="text-sm">{stat.label}</span>
-                                        <stat.icon className="size-4" />
-                                    </div>
-                                    <span className="text-2xl font-semibold capitalize">{stat.value}</span>
-                                    <span className="text-xs text-muted-foreground">{stat.hint}</span>
-                                </Link>
+                                <StaggerItem key={stat.label}>
+                                    <Pressable className="h-full">
+                                        <Link
+                                            href={stat.href}
+                                            className="surface-interactive group flex h-full flex-col gap-y-3 p-5"
+                                        >
+                                            <div className="flex items-center justify-between">
+                                                <span className="text-sm font-medium text-muted-foreground">{stat.label}</span>
+                                                <span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                                                    <stat.icon className="size-4" />
+                                                </span>
+                                            </div>
+                                            <span className="text-3xl font-semibold tracking-tight">
+                                                <NumberTicker value={stat.value} />
+                                                {stat.suffix && (
+                                                    <span className="ml-1 text-base font-medium text-muted-foreground">{stat.suffix.trim()}</span>
+                                                )}
+                                            </span>
+                                            <span className="text-xs text-muted-foreground">{stat.hint}</span>
+                                        </Link>
+                                    </Pressable>
+                                </StaggerItem>
                             ))}
-                        </div>
+                        </Stagger>
 
-                        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-                            <div className="bg-white rounded-lg border p-4 flex flex-col gap-y-3 lg:col-span-2">
+                        <ScrollReveal className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+                            <div data-reveal className="surface p-5 flex flex-col gap-y-3 lg:col-span-2">
                                 <div className="flex items-center justify-between">
-                                    <p className="font-medium">Recent meetings</p>
+                                    <p className="font-semibold">Recent meetings</p>
                                     <Button variant="ghost" size="sm" asChild>
-                                        <Link href="/meetings">View all</Link>
+                                        <Link href="/meetings">
+                                            View all
+                                            <ArrowRightIcon />
+                                        </Link>
                                     </Button>
                                 </div>
                                 {data.recentMeetings.length === 0 ? (
@@ -196,12 +222,12 @@ export const HomeView = ({ userName }: Props) => {
                                                 <li key={meeting.id}>
                                                     <Link
                                                         href={`/meetings/${meeting.id}`}
-                                                        className="flex items-center gap-x-3 py-3 hover:bg-muted rounded-md px-2 -mx-2"
+                                                        className="-mx-2 flex items-center gap-x-3 rounded-lg px-2 py-3 transition-colors hover:bg-muted/60"
                                                     >
                                                         <GeneratedAvatar
                                                             seed={meeting.agent.name}
                                                             variant="botttsNeutral"
-                                                            className="size-8"
+                                                            className="size-9"
                                                         />
                                                         <div className="flex min-w-0 flex-1 flex-col">
                                                             <span className="truncate font-medium capitalize">{meeting.name}</span>
@@ -213,7 +239,7 @@ export const HomeView = ({ userName }: Props) => {
                                                         </div>
                                                         <Badge
                                                             variant="outline"
-                                                            className={cn("capitalize shrink-0 [&>svg]:size-3.5", statusColorMap[meeting.status])}
+                                                            className={cn("hidden capitalize shrink-0 sm:inline-flex [&>svg]:size-3.5", statusColorMap[meeting.status])}
                                                         >
                                                             <Icon className={cn(meeting.status === "processing" && "animate-spin")} />
                                                             {meeting.status}
@@ -227,14 +253,14 @@ export const HomeView = ({ userName }: Props) => {
                             </div>
 
                             <div className="flex flex-col gap-4">
-                                <div className="bg-white rounded-lg border p-4 flex flex-col gap-y-3">
-                                    <p className="font-medium">Open action items</p>
+                                <div data-reveal className="surface p-5 flex flex-col gap-y-3">
+                                    <p className="font-semibold">Open action items</p>
                                     {openItems.length === 0 ? (
                                         <p className="text-sm text-muted-foreground">
                                             Nothing open. Action items from your meetings will show up here.
                                         </p>
                                     ) : (
-                                        <ul className="flex flex-col gap-y-2">
+                                        <ul className="flex flex-col gap-y-3">
                                             {openItems.map((item) => (
                                                 <li key={item.id} className="flex items-start gap-x-3">
                                                     <Checkbox
@@ -249,7 +275,7 @@ export const HomeView = ({ userName }: Props) => {
                                                         <span className="text-sm">{item.text}</span>
                                                         <Link
                                                             href={`/meetings/${item.meetingId}`}
-                                                            className="truncate text-xs text-muted-foreground hover:underline"
+                                                            className="truncate text-xs text-muted-foreground hover:text-foreground hover:underline"
                                                         >
                                                             {item.meetingName}
                                                         </Link>
@@ -260,8 +286,8 @@ export const HomeView = ({ userName }: Props) => {
                                     )}
                                 </div>
 
-                                <div className="bg-white rounded-lg border p-4 flex flex-col gap-y-2">
-                                    <p className="font-medium">Shortcuts</p>
+                                <div data-reveal className="surface p-5 flex flex-col gap-y-1">
+                                    <p className="font-semibold mb-1">Shortcuts</p>
                                     {[
                                         { href: "/meetings?status=upcoming", label: `Upcoming meetings (${data.upcomingCount})`, icon: CalendarClockIcon },
                                         { href: "/agents", label: "Manage agents", icon: BotIcon },
@@ -270,15 +296,16 @@ export const HomeView = ({ userName }: Props) => {
                                         <Link
                                             key={shortcut.href}
                                             href={shortcut.href}
-                                            className="flex items-center gap-x-2 rounded-md p-2 text-sm hover:bg-muted"
+                                            className="group flex min-h-11 items-center gap-x-3 rounded-lg px-2 text-sm transition-colors hover:bg-muted/60"
                                         >
                                             <shortcut.icon className="size-4 text-muted-foreground" />
-                                            {shortcut.label}
+                                            <span className="flex-1">{shortcut.label}</span>
+                                            <ArrowRightIcon className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
                                         </Link>
                                     ))}
                                 </div>
                             </div>
-                        </div>
+                        </ScrollReveal>
                     </>
                 )}
             </div>
@@ -287,9 +314,7 @@ export const HomeView = ({ userName }: Props) => {
 };
 
 export const HomeViewLoading = () => {
-    return (
-        <LoadingState title="Loading your dashboard" description="This may take a few seconds" />
-    );
+    return <HomeSkeleton />;
 };
 
 export const HomeViewError = () => {
