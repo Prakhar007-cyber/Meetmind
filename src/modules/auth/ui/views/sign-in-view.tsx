@@ -87,7 +87,7 @@ export const SignInView = () => {
 
         <div className="flex flex-col gap-6">
             <Card className="relative overflow-hidden p-0 shadow-lg">
-                <BorderBeam size={160} duration={10} colorFrom="var(--primary)" colorTo="var(--sidebar)" />
+                <BorderBeam size={160} duration={10} colorFrom="#a1a1aa" colorTo="#3f3f46" />
                 <CardContent className="grid p-0 md:grid-cols-2">
 
                     <form

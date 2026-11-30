@@ -11,7 +11,7 @@ const pricingCardVariants = cva("relative overflow-hidden rounded-xl p-5 py-6 w-
     variants: {
         variant: {
             default: "bg-card text-card-foreground",
-            highlighted: "bg-linear-to-br from-[#093C23] to-[#051B16] text-white",
+            highlighted: "bg-linear-to-br from-zinc-800 to-zinc-950 text-white",
         },
     },
     defaultVariants: {
@@ -43,8 +43,8 @@ const pricingCardSecondaryTextVariants = cva("text-neutral-700", {
 const pricingCardBadgeVariants = cva("text-black text-xs font-normal p-1", {
     variants: {
         variant: {
-            default: "bg-primary/20",
-            highlighted: "bg-[#F5B797]",
+            default: "bg-muted text-foreground",
+            highlighted: "bg-white/15 text-white",
         },
     },
     defaultVariants: {
@@ -81,7 +81,7 @@ export const PricingCard = ({
     return (
         <div className={cn(pricingCardVariants({ variant }), className, "border")}>
             {variant === "highlighted" && (
-                <BorderBeam size={120} duration={8} colorFrom="var(--primary)" colorTo="#F5B797" />
+                <BorderBeam size={120} duration={8} colorFrom="#e4e4e7" colorTo="#71717a" />
             )}
             <div className="flex items-end gap-x-4 justify-between">
                 <div className="flex flex-col gap-y-2">
