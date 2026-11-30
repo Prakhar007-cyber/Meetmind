@@ -6,7 +6,7 @@ import { Controller, useForm } from "react-hook-form"
 import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
 import Image from "next/image";
-import {FaGithub, FaGoogle} from "react-icons/fa"
+import { FaGithub } from "react-icons/fa"
 
 
 import { Input } from "@/components/ui/input";
@@ -72,7 +72,7 @@ export const SignUpView = () => {
         )
     }
 
-    const onSocial = (provider: "github" | "google") => {
+    const onSocial = (provider: "github") => {
         setError(null);
         setPending(true);
 
@@ -212,25 +212,15 @@ export const SignUpView = () => {
                                     Or continue with</span>
                             </div>
 
-                            <div className="grid grid-cols-2 gap-4">
-                                <Button
-                                    disabled={pending}
-                                    onClick={() => onSocial("google")}
-                                    className="w-full cursor-pointer"
-                                    variant="outline"
-                                    type="button">
-                                    <FaGoogle/>
-                                </Button>
-
-                                <Button
+                            <Button
                                     disabled={pending}
                                     onClick={() => onSocial("github")}
                                     className="w-full cursor-pointer"
                                     variant="outline"
                                     type="button">
-                                    <FaGithub/>
-                                </Button>
-                            </div>
+                                    <FaGithub />
+                                Continue with GitHub
+                            </Button>
                             <div className="text-center text-sm">
                                 Have an account?{" "} <Link href="/sign-in"
                                     className="underline underline-offset-4">
