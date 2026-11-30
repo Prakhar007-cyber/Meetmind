@@ -1,18 +1,100 @@
 import { db } from "@/db";
-import { meetings, agents, user } from "@/db/schema";
+import { meetings, agents, actionItems } from "@/db/schema";
 import { createTRPCRouter, premiumProcedure, protectedProcedure } from "@/trpc/init";
 import z from "zod";
-import { and, count, desc, eq, getTableColumns, ilike, inArray, sql } from "drizzle-orm";
+import { and, count, desc, eq, getTableColumns, ilike, sql } from "drizzle-orm";
 import { DEFAULT_PAGE, DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, MIN_PAGE_SIZE } from "@/constants";
 import { TRPCError } from "@trpc/server";
 import { meetingsInsertSchema, meetingsUpdateSchema } from "../schema";
-import { MeetingStatus, StreamTranscriptItem } from "../types";
+import { MeetingStatus } from "../types";
 import { streamVideo } from "@/lib/stream-video";
 import { streamChat } from "@/lib/stream-chat";
 import { generateAvatarUri } from "@/lib/avatar";
-import JSONL from "jsonl-parse-stringify";
+import { getTranscriptWithSpeakers } from "./transcript";
 
 export const meetingsRouter = createTRPCRouter({
+    // Feature: export a meeting (summary, action items, transcript) as a Markdown file.
+    export: protectedProcedure
+        .input(z.object({ id: z.string() }))
+        .mutation(async ({ input, ctx }) => {
+            const [existingMeeting] = await db
+                .select({
+                    ...getTableColumns(meetings),
+                    agentName: agents.name,
+                })
+                .from(meetings)
+                .innerJoin(agents, eq(meetings.agentId, agents.id))
+                .where(
+                    and(eq(meetings.id, input.id), eq(meetings.userId, ctx.auth.user.id))
+                );
+
+            if (!existingMeeting) {
+                throw new TRPCError({ code: "NOT_FOUND", message: "Meeting not found" });
+            }
+
+            if (existingMeeting.status !== "completed") {
+                throw new TRPCError({
+                    code: "BAD_REQUEST",
+                    message: "Only completed meetings can be exported",
+                });
+            }
+
+            const [items, transcript] = await Promise.all([
+                db
+                    .select({ text: actionItems.text, completed: actionItems.completed })
+                    .from(actionItems)
+                    .where(eq(actionItems.meetingId, existingMeeting.id))
+                    .orderBy(actionItems.createdAt, actionItems.id),
+                existingMeeting.transcriptUrl
+                    ? getTranscriptWithSpeakers(existingMeeting.transcriptUrl)
+                    : Promise.resolve([]),
+            ]);
+
+            const formatTimestamp = (ms: number) => {
+                const totalSeconds = Math.floor(ms / 1000);
+                const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, "0");
+                const seconds = String(totalSeconds % 60).padStart(2, "0");
+                return `${minutes}:${seconds}`;
+            };
+
+            const lines = [
+                `# ${existingMeeting.name}`,
+                "",
+                `- **Agent:** ${existingMeeting.agentName}`,
+                existingMeeting.startedAt
+                    ? `- **Date:** ${existingMeeting.startedAt.toISOString().slice(0, 10)}`
+                    : "",
+                "",
+                "## Summary",
+                "",
+                existingMeeting.summary ?? "_No summary available._",
+                "",
+                "## Action items",
+                "",
+                ...(items.length
+                    ? items.map((item) => `- [${item.completed ? "x" : " "}] ${item.text}`)
+                    : ["_No action items._"]),
+                "",
+                "## Transcript",
+                "",
+                ...(transcript.length
+                    ? transcript.map(
+                        (item) => `**${item.user.name}** (${formatTimestamp(item.start_ts)}): ${item.text}`
+                    )
+                    : ["_No transcript available._"]),
+                "",
+            ];
+
+            const safeName = existingMeeting.name.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "meeting";
+
+            return {
+                filename: `${safeName}.md`,
+                // Join lines, collapsing repeated blank lines into one.
+                content: lines
+                    .filter((line, index) => line !== "" || lines[index - 1] !== "")
+                    .join("\n"),
+            };
+        }),
     getTranscript: protectedProcedure
         .input(z.object({ id: z.string() }))
         .query(async ({ input, ctx }) => {
@@ -34,75 +116,7 @@ export const meetingsRouter = createTRPCRouter({
                 return [];
             }
 
-            const transcript = await fetch(existingMeeting.transcriptUrl)
-                .then((res) => res.text())
-                .then((text) => JSONL.parse<StreamTranscriptItem>(text))
-                .catch(() => {
-                    return []
-                });
-
-            const speakerIds = [
-                ...new Set(transcript.map((item) => item.speaker_id))
-            ]
-
-            const userSpeakers = await db
-                .select()
-                .from(user)
-                .where(inArray(user.id, speakerIds))
-                .then((users) =>
-                    users.map((user) => ({
-                        ...user,
-                        image:
-                            user.image ??
-                            generateAvatarUri({ seed: user.name, variant: "initials" }),
-                    }))
-                );
-
-
-            const agentSpeakers = await db
-                .select()
-                .from(agents)
-                .where(inArray(agents.id, speakerIds))
-                .then((agents) =>
-                    agents.map((agent) => ({
-                        ...agent,
-                        image: generateAvatarUri({
-                            seed: agent.name,
-                            variant: "botttsNeutral",
-                        }),
-                    }))
-                );
-
-            const speakers = [...userSpeakers, ...agentSpeakers];
-
-            const transcriptWithSpeaker = transcript.map((item) => {
-                const speaker = speakers.find(
-                    (speaker) => speaker.id === item.speaker_id
-                );
-
-                if (!speaker) {
-                    return {
-                        ...item,
-                        user: {
-                            name: "Unknown",
-                            image: generateAvatarUri({
-                                seed: "Unknown",
-                                variant: "initials"
-                            })
-                        }
-                    }
-                }
-
-                return {
-                    ...item,
-                    user: {
-                        name: speaker.name,
-                        image: speaker.image,
-                    }
-                }
-            })
-
-            return transcriptWithSpeaker
+            return getTranscriptWithSpeakers(existingMeeting.transcriptUrl);
 
         }),
     generateChatToken: protectedProcedure.mutation(async ({ ctx }) => {

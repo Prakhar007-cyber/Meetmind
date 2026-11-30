@@ -2,10 +2,10 @@ import JSONL from "jsonl-parse-stringify"
 import { inngest } from "@/inngest/client";
 import { StreamTranscriptItem } from "@/modules/meetings/types";
 import { eq, inArray } from "drizzle-orm";
-import { agents, meetings, user } from "@/db/schema";
+import { actionItems, agents, meetings, user } from "@/db/schema";
 import { db } from "@/db";
 import { createAgent, gemini, TextMessage } from "@inngest/agent-kit";
-import { GoogleGenAI, type Content } from "@google/genai";
+import { GoogleGenAI, Type, type Content } from "@google/genai";
 import { streamChat } from "@/lib/stream-chat";
 import { generateAvatarUri } from "@/lib/avatar";
 
@@ -150,6 +150,13 @@ export const meetingsProcessing = inngest.createFunction(
         })
         .where(eq(meetings.id, event.data.meetingId))
     })
+
+    // Feature: AI action items. Extracted by a separate function so a Gemini
+    // failure there can never block the summary.
+    await step.sendEvent("request-action-items", {
+      name: "meetings/action-items",
+      data: { meetingId: event.data.meetingId },
+    });
   },
 )
 
@@ -260,5 +267,94 @@ export const meetingsChatReply = inngest.createFunction(
         message: { text: reply, user_id: context.agentId },
       });
     });
+  },
+);
+
+// ---------------------------------------------------------------------------
+// Action items: follow-up tasks extracted from a completed meeting.
+// Triggered after the summary is saved, or from the "Generate" button.
+// ---------------------------------------------------------------------------
+
+const ACTION_ITEMS_PROMPT = `You extract action items from a meeting.
+An action item is a concrete follow-up task someone agreed to do or should do next
+(e.g. "Send the budget draft to Rahul by Friday", "Practice 10 algebra problems").
+Rules:
+- Only include tasks that are actually supported by the meeting content.
+- Write each item as one short imperative sentence (max ~15 words).
+- Return at most 10 items. Return an empty list if there are no real action items.`;
+
+export const meetingsActionItems = inngest.createFunction(
+  { id: "meetings/action-items", triggers: { event: "meetings/action-items" } },
+  async ({ event, step }) => {
+    const meeting = await step.run("load-meeting", async () => {
+      const [existing] = await db
+        .select({
+          id: meetings.id,
+          userId: meetings.userId,
+          summary: meetings.summary,
+          transcriptUrl: meetings.transcriptUrl,
+        })
+        .from(meetings)
+        .where(eq(meetings.id, event.data.meetingId));
+      if (!existing) throw new Error("Meeting not found");
+      return existing;
+    });
+
+    const transcriptText = await step.run("load-transcript", async () => {
+      if (!meeting.transcriptUrl) return "";
+      const text = await fetch(meeting.transcriptUrl).then((res) => res.text());
+      return JSONL.parse<StreamTranscriptItem>(text)
+        .map((item) => item.text)
+        .join("\n")
+        .slice(0, 30_000);
+    });
+
+    // Nothing was said: nothing to extract (same rule as the summary).
+    if (!transcriptText.trim()) return { count: 0 };
+
+    const items = await step.run("extract-action-items", async () => {
+      // Rotate models on Gemini's frequent 503s; if all fail, Inngest retries the step.
+      let lastError: unknown;
+      for (const model of SUMMARIZER_MODELS) {
+        try {
+          const response = await genai.models.generateContent({
+            model,
+            contents: `Meeting summary:\n${meeting.summary ?? ""}\n\nTranscript:\n${transcriptText}`,
+            config: {
+              systemInstruction: ACTION_ITEMS_PROMPT,
+              responseMimeType: "application/json",
+              responseSchema: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: { text: { type: Type.STRING } },
+                  required: ["text"],
+                },
+              },
+            },
+          });
+          const parsed = JSON.parse(response.text ?? "[]") as { text: string }[];
+          return parsed
+            .map((item) => item.text?.trim())
+            .filter((text): text is string => !!text)
+            .slice(0, 10);
+        } catch (err) {
+          lastError = err;
+        }
+      }
+      throw lastError ?? new Error("Gemini returned no action items");
+    });
+
+    await step.run("save-action-items", async () => {
+      // Regenerating replaces the previous list.
+      await db.delete(actionItems).where(eq(actionItems.meetingId, meeting.id));
+      if (items.length > 0) {
+        await db.insert(actionItems).values(
+          items.map((text) => ({ meetingId: meeting.id, userId: meeting.userId, text })),
+        );
+      }
+    });
+
+    return { count: items.length };
   },
 );

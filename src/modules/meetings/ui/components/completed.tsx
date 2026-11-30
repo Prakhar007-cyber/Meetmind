@@ -15,12 +15,14 @@ import {
     BookOpenTextIcon,
     FileVideoIcon,
     ClockFadingIcon,
+    ListChecksIcon,
 } from "lucide-react";
 import { format } from "date-fns"
 import { Badge } from "@/components/ui/badge"
 import { formatDuration } from "@/lib/utils"
 import { Transcript } from "./transcript"
 import { ChatProvider } from "./chat-provider"
+import { ActionItems } from "@/modules/action-items/ui/components/action-items"
 
 interface Props {
     data: MeetingGetOne
@@ -50,6 +52,14 @@ export const CompletedState = ({ data }: Props) => {
                             </TabsTrigger>
 
                             <TabsTrigger
+                                value="action-items"
+                                className="text-muted-foreground rounded-none bg-background data-[state=active]:shadow-none border-b-2 border-transparent data-[state=active]:border-b-primary data-[state=active]:text-accent-foreground h-full hover:text-accent-foreground"
+                            >
+                                <ListChecksIcon />
+                                Action Items
+                            </TabsTrigger>
+
+                            <TabsTrigger
                                 value="recording"
                                 className="text-muted-foreground rounded-none bg-background data-[state=active]:shadow-none border-b-2 border-transparent data-[state=active]:border-b-primary data-[state=active]:text-accent-foreground h-full hover:text-accent-foreground"
                             >
@@ -69,6 +79,9 @@ export const CompletedState = ({ data }: Props) => {
                         <ScrollBar orientation="horizontal" />
                     </ScrollArea>
                 </div>
+                <TabsContent value="action-items">
+                    <ActionItems meetingId={data.id} />
+                </TabsContent>
                 <TabsContent value="chat">
                     <ChatProvider meetingId={data.id} meetingName={data.name} />
                 </TabsContent>

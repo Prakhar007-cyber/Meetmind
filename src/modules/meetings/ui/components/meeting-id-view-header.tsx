@@ -16,20 +16,23 @@ import {
     DropdownMenuContent
 } from "@/components/ui/dropdown-menu"
 
-import { ChevronRightIcon, TrashIcon, PencilIcon, MoreVerticalIcon } from "lucide-react";
+import { ChevronRightIcon, TrashIcon, PencilIcon, MoreVerticalIcon, DownloadIcon } from "lucide-react";
 
 interface Props {
     meetingId: string;
     meetingName: string;
     onEdit: () => void;
     onRemove: () => void;
+    /** Only passed for completed meetings. */
+    onExport?: () => void;
 }
 
 export const MeetingIdViewHeader = ({
     meetingId,
     meetingName,
     onEdit,
-    onRemove
+    onRemove,
+    onExport
 }: Props) => {
     return (
         <div className="flex items-center justify-between">
@@ -63,6 +66,12 @@ export const MeetingIdViewHeader = ({
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
+                    {onExport && (
+                        <DropdownMenuItem onClick={onExport}>
+                            <DownloadIcon className="size-4 text-black cursor-pointer" />
+                            Export (Markdown)
+                        </DropdownMenuItem>
+                    )}
                     <DropdownMenuItem onClick={onEdit}>
                         <PencilIcon className="size-4 text-black cursor-pointer" />
                         Edit

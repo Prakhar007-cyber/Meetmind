@@ -1,8 +1,8 @@
 import { serve } from "inngest/next";
 import { inngest } from "@/inngest/client";
-import { meetingsChatReply, meetingsProcessing } from "@/inngest/functions";
+import { meetingsActionItems, meetingsChatReply, meetingsProcessing } from "@/inngest/functions";
 
 export const { GET, POST, PUT } = serve({
   client: inngest,
-  functions: [meetingsProcessing, meetingsChatReply],
+  functions: [meetingsProcessing, meetingsChatReply, meetingsActionItems],
 }); 

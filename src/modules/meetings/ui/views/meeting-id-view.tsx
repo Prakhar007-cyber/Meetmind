@@ -81,6 +81,23 @@ export const MeetingIdView = ({ meetingId }: Props) => {
         await cancelMeeting.mutateAsync({ id: meetingId });
     }
 
+    const exportMeeting = useMutation(
+        trpc.meetings.export.mutationOptions({
+            onSuccess: ({ filename, content }) => {
+                // Turn the Markdown into a file download in the browser.
+                const url = URL.createObjectURL(new Blob([content], { type: "text/markdown;charset=utf-8" }));
+                const link = document.createElement("a");
+                link.href = url;
+                link.download = filename;
+                link.click();
+                URL.revokeObjectURL(url);
+            },
+            onError: (error) => {
+                toast.error(error.message);
+            },
+        })
+    )
+
     const isActive = data.status === "active";
     const isUpcoming = data.status === "upcoming";
     const isCancelled = data.status === "cancelled";
@@ -104,6 +121,9 @@ export const MeetingIdView = ({ meetingId }: Props) => {
                     meetingName={data.name}
                     onEdit={() => setUpdateMeetingDialogOpen(true)}
                     onRemove={handleRemoveMeeting}
+                    onExport={
+                        isCompleted ? () => exportMeeting.mutate({ id: meetingId }) : undefined
+                    }
                 />
                 {isCancelled && <CancelledState />}
                 {isProcessing && <ProcessingState />}
