@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { UpcomingState } from "../components/upcoming-state";
 import { ActiveState } from "../components/active-state";
 import { CancelledState } from "../components/cancelled-state";
+import { FailedState } from "../components/failed-state";
 import { ProcessingState } from "../components/processing-state";
 import { CompletedState } from "../components/completed";
 
@@ -34,9 +35,11 @@ export const MeetingIdView = ({ meetingId }: Props) => {
     );
 
 
-    const { data } = useSuspenseQuery(
-        trpc.meetings.getOne.queryOptions({ id: meetingId }),
-    );
+    const { data } = useSuspenseQuery({
+        ...trpc.meetings.getOne.queryOptions({ id: meetingId }),
+        // Poll while the summary is being generated, so the screen updates by itself.
+        refetchInterval: (query) => query.state.data?.status === "processing" ? 3_000 : false,
+    });
 
     const removeMeeting = useMutation(
         trpc.meetings.remove.mutationOptions({
@@ -81,6 +84,19 @@ export const MeetingIdView = ({ meetingId }: Props) => {
         await cancelMeeting.mutateAsync({ id: meetingId });
     }
 
+    const retrySummary = useMutation(
+        trpc.meetings.retrySummary.mutationOptions({
+            onError: (error) => {
+                toast.error(error.message);
+            },
+            // Also after an error: the status may have changed in another tab.
+            onSettled: async () => {
+                await queryClient.invalidateQueries(trpc.meetings.getMany.queryOptions({}));
+                await queryClient.invalidateQueries(trpc.meetings.getOne.queryOptions({ id: meetingId }));
+            },
+        })
+    )
+
     const exportMeeting = useMutation(
         trpc.meetings.export.mutationOptions({
             onSuccess: ({ filename, content }) => {
@@ -103,6 +119,7 @@ export const MeetingIdView = ({ meetingId }: Props) => {
     const isCancelled = data.status === "cancelled";
     const isCompleted = data.status === "completed";
     const isProcessing = data.status === "processing";
+    const isFailed = data.status === "failed";
 
 
     return (
@@ -126,7 +143,11 @@ export const MeetingIdView = ({ meetingId }: Props) => {
                     }
                 />
                 {isCancelled && <CancelledState />}
-                {isProcessing && <ProcessingState />}
+                {isProcessing && <ProcessingState isLate={data.isSummaryLate} />}
+                {isFailed && <FailedState
+                    onRetry={() => retrySummary.mutate({ id: meetingId })}
+                    isRetrying={retrySummary.isPending}
+                />}
                 {isCompleted && <CompletedState data={data} />}
                 {isActive && <ActiveState meetingId={meetingId} />}
                 {isUpcoming && <UpcomingState

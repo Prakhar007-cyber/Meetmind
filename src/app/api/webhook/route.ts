@@ -72,7 +72,8 @@ export async function POST(req: NextRequest) {
                     not(eq(meetings.status, "completed")),
                     not(eq(meetings.status, "active")),
                     not(eq(meetings.status, "cancelled")),
-                    not(eq(meetings.status, "processing"))
+                    not(eq(meetings.status, "processing")),
+                    not(eq(meetings.status, "failed"))
 
                 )
             );
@@ -137,11 +138,14 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: "Missing meetingId" }, { status: 400 })
         }
 
+        const endedAt = new Date();
+
         await db
             .update(meetings)
             .set({
                 status: "processing",
-                endedAt: new Date(),
+                endedAt,
+                processingStartedAt: endedAt,
             })
             .where(and(eq(meetings.id, meetingId), eq(meetings.status, "active")));
     } else if (eventType === "call.transcription_ready") {

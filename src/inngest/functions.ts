@@ -1,10 +1,10 @@
 import JSONL from "jsonl-parse-stringify"
+import { NonRetriableError } from "inngest";
 import { inngest } from "@/inngest/client";
 import { StreamTranscriptItem } from "@/modules/meetings/types";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { actionItems, agents, meetings, user } from "@/db/schema";
 import { db } from "@/db";
-import { createAgent, gemini, TextMessage } from "@inngest/agent-kit";
 import { GoogleGenAI, Type, type Content } from "@google/genai";
 import { streamChat } from "@/lib/stream-chat";
 import { generateAvatarUri } from "@/lib/avatar";
@@ -33,24 +33,46 @@ Example:
 // Pro models need billing). Google often returns 503 "high demand", so we
 // rotate through these.
 const SUMMARIZER_MODELS = ["gemini-3.6-flash", "gemini-3.8-flash", "gemini-3.5-flash"];
-const SUMMARIZER_MAX_ATTEMPTS = 9;
+const SUMMARIZER_MAX_ROUNDS = 3;
 
-// agent-kit uses the agent's name as the Inngest step ID, and Inngest saves
-// each step's result, including a 503 error. Reusing one name would replay
-// that saved error forever, so every attempt gets its own name.
-const createSummarizer = (attempt: number) =>
-  createAgent({
-    name: `summarizer-${attempt}`,
-    system: SUMMARIZER_PROMPT,
-    model: gemini({
-      model: SUMMARIZER_MODELS[attempt % SUMMARIZER_MODELS.length],
-      apiKey: process.env.GEMINI_API_KEY,
-    }),
-  });
+const genai = new GoogleGenAI({
+  apiKey: process.env.GEMINI_API_KEY,
+  httpOptions: { apiVersion: "v1beta" },
+});
+
+const generateSummary = async (model: string, transcript: string) => {
+  try {
+    const response = await genai.models.generateContent({
+      model,
+      contents: "summarize the following transcript: " + transcript,
+      config: { systemInstruction: SUMMARIZER_PROMPT },
+    });
+    if (!response.text) throw new Error("Gemini returned an empty summary");
+    return response.text;
+  } catch (err) {
+    // Non-retriable: otherwise Inngest retries this same model (with backoff)
+    // before we get the chance to move on to the next one.
+    throw new NonRetriableError(`${model} failed to summarize`, { cause: err });
+  }
+};
 
 export const meetingsProcessing = inngest.createFunction(
   // Inngest v4: triggers go in the options object, not as a second argument.
-  { id: "meetings/processing", triggers: { event: "meetings/processing" } },
+  {
+    id: "meetings/processing",
+    triggers: { event: "meetings/processing" },
+    // Runs once the function has given up for good.
+    onFailure: async ({ event, step }) => {
+      const { meetingId } = event.data.event.data;
+      await step.run("mark-failed", async () => {
+        await db
+          .update(meetings)
+          .set({ status: "failed" })
+          // Never overwrite a summary that another run managed to save.
+          .where(and(eq(meetings.id, meetingId), eq(meetings.status, "processing")));
+      });
+    },
+  },
   async ({ event, step }) => {
     const response = await step.run("fetch-transcript", async () => {
       return fetch(event.data.transcriptUrl).then((res) => res.text())
@@ -125,27 +147,34 @@ export const meetingsProcessing = inngest.createFunction(
       return;
     }
 
-    let output: Awaited<ReturnType<ReturnType<typeof createSummarizer>["run"]>>["output"] | undefined;
-    for (let attempt = 0; attempt < SUMMARIZER_MAX_ATTEMPTS; attempt++) {
-      try {
-        ({ output } = await createSummarizer(attempt).run(
-          "summarize the following transcript: " +
-          JSON.stringify(transcriptWithSpeaker)
-        ));
-        break;
-      } catch (err) {
-        if (attempt === SUMMARIZER_MAX_ATTEMPTS - 1) throw err;
-        // Usually Gemini 503 "high demand": wait, then try the next model.
-        await step.sleep(`summarizer-retry-wait-${attempt}`, "20s");
+    const transcriptJson = JSON.stringify(transcriptWithSpeaker);
+    let summary: string | undefined;
+    let lastError: unknown;
+    for (let round = 0; round < SUMMARIZER_MAX_ROUNDS && !summary; round++) {
+      // Every model failed once (usually Gemini 503 "high demand"): wait before the next round.
+      if (round > 0) await step.sleep(`summarizer-round-wait-${round}`, "20s");
+
+      for (const model of SUMMARIZER_MODELS) {
+        try {
+          // Inngest saves each step's result by ID, errors included, so every attempt needs its own ID.
+          summary = await step.run(`summarizer-${round}-${model}`, () =>
+            generateSummary(model, transcriptJson)
+          );
+          break;
+        } catch (err) {
+          lastError = err;
+        }
       }
     }
-    if (!output) throw new Error("Summarizer returned no output");
+    if (!summary) {
+      throw new NonRetriableError("All summarizer models failed", { cause: lastError });
+    }
 
     await step.run("save-summary", async () => {
       await db
         .update(meetings)
         .set({
-          summary: (output[0] as TextMessage).content as string,
+          summary,
           status: "completed"
         })
         .where(eq(meetings.id, event.data.meetingId))
@@ -163,11 +192,6 @@ export const meetingsProcessing = inngest.createFunction(
 // ---------------------------------------------------------------------------
 // "Ask AI" chat: answers questions about a completed meeting, as the agent.
 // ---------------------------------------------------------------------------
-
-const genai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY,
-  httpOptions: { apiVersion: "v1beta" },
-});
 
 const buildChatInstructions = (summary: string, agentInstructions: string) => `
 You are an AI assistant helping the user revisit a recently completed meeting.

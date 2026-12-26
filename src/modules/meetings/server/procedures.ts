@@ -7,10 +7,14 @@ import { DEFAULT_PAGE, DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, MIN_PAGE_SIZE } from "@
 import { TRPCError } from "@trpc/server";
 import { meetingsInsertSchema, meetingsUpdateSchema } from "../schema";
 import { MeetingStatus } from "../types";
+import { inngest } from "@/inngest/client";
 import { streamVideo } from "@/lib/stream-video";
 import { streamChat } from "@/lib/stream-chat";
 import { generateAvatarUri } from "@/lib/avatar";
 import { getTranscriptWithSpeakers } from "./transcript";
+
+// After this long in "processing", the UI says the summary is running late.
+const SUMMARY_LATE_AFTER_MS = 60_000;
 
 export const meetingsRouter = createTRPCRouter({
     // Feature: export a meeting (summary, action items, transcript) as a Markdown file.
@@ -207,6 +211,54 @@ export const meetingsRouter = createTRPCRouter({
             return cancelledMeeting;
         }),
 
+    retrySummary: protectedProcedure
+        .input(z.object({ id: z.string() }))
+        .mutation(async ({ ctx, input }) => {
+            // Checks and changes the status in one query, so of two simultaneous
+            // clicks only one can match "failed" and start a job.
+            const [retriedMeeting] = await db
+                .update(meetings)
+                .set({ status: "processing", processingStartedAt: new Date() })
+                .where(
+                    and(
+                        eq(meetings.id, input.id),
+                        eq(meetings.userId, ctx.auth.user.id),
+                        eq(meetings.status, "failed"),
+                    )
+                )
+                .returning();
+
+            if (!retriedMeeting) {
+                throw new TRPCError({
+                    code: "BAD_REQUEST",
+                    message: "Only failed summaries can be retried",
+                });
+            }
+
+            try {
+                await inngest.send({
+                    name: "meetings/processing",
+                    data: {
+                        meetingId: retriedMeeting.id,
+                        transcriptUrl: retriedMeeting.transcriptUrl,
+                    },
+                });
+            } catch (err) {
+                console.error("Failed to queue summary retry", err);
+                // No job was started: let the user try again.
+                await db
+                    .update(meetings)
+                    .set({ status: "failed" })
+                    .where(and(eq(meetings.id, retriedMeeting.id), eq(meetings.status, "processing")));
+                throw new TRPCError({
+                    code: "INTERNAL_SERVER_ERROR",
+                    message: "Could not restart the summary. Please try again.",
+                });
+            }
+
+            return { status: "processing" as const };
+        }),
+
     update: protectedProcedure
         .input(meetingsUpdateSchema)
         .mutation(async ({ ctx, input }) => {
@@ -311,7 +363,15 @@ export const meetingsRouter = createTRPCRouter({
             throw new TRPCError({ code: "NOT_FOUND", message: "Meeting not Found" });
         }
 
-        return existingMeeting;
+        // Computed here so a page refresh or a wrong device clock can't affect it.
+        // endedAt covers meetings from before processingStartedAt existed.
+        const processingSince = existingMeeting.processingStartedAt ?? existingMeeting.endedAt;
+        const isSummaryLate =
+            existingMeeting.status === "processing" &&
+            processingSince !== null &&
+            Date.now() - processingSince.getTime() > SUMMARY_LATE_AFTER_MS;
+
+        return { ...existingMeeting, isSummaryLate };
     }),
 
     getMany: protectedProcedure
@@ -331,6 +391,7 @@ export const meetingsRouter = createTRPCRouter({
                     MeetingStatus.Completed,
                     MeetingStatus.Processing,
                     MeetingStatus.Cancelled,
+                    MeetingStatus.Failed,
                 ])
                 .nullish(),
 
